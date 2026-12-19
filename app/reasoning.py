@@ -11,11 +11,98 @@ import re
 from datetime import datetime
 from typing import Optional
 
+from .llm import get_llm
 from .memory import ASSETS, FAILURE_CLASSES, MemoryService, beta_prior, update_ledger
 from .schemas import Diagnosis, Evidence, Hypothesis
 
 CONFIRMED = {"confirmed_fix", "verified_fact"}
 FAILED = {"failed_fix"}
+
+STOPWORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "have", "has", "was", "were", "are", "is",
+    "it", "its", "into", "after", "before", "when", "then", "than", "but", "not", "you", "your",
+    "can", "will", "should", "would", "could", "about", "there", "their", "them", "they", "been",
+    "being", "also", "only", "just", "more", "most", "some", "any", "all", "one", "two", "first",
+    "again", "same", "still", "ever", "each", "other", "such", "very", "over", "under", "here",
+    "what", "which", "who", "how", "why", "where", "did", "does", "doing", "done", "had", "may",
+    "might", "must", "need", "needed", "using", "used", "use",
+}
+
+SYSTEM_PROMPT = (
+    "You are Veteran, a senior maintenance technician assistant. Answer ONLY from the MEMORY EVIDENCE "
+    "provided. Never use outside knowledge. Never invent numbers, part numbers, measurements or procedures. "
+    "Always include every safety warning and every 'do not' rule from the evidence. Attribute facts to the "
+    "technician and date in parentheses, e.g. (Suresh, 2026-11-14). Write 2-4 plain sentences for a "
+    "technician on the floor. No markdown, no headings, no bullet lists."
+)
+
+
+def _norm_words(text: str) -> str:
+    s = (text or "").lower().replace("-", " ").replace("/", " ")
+    s = re.sub(r"(?<!\d)\.(?!\d)", " ", s)
+    s = re.sub(r"[^a-z0-9.]+", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _grounding_check(candidate: str, draft: str, latest_summary: str) -> bool:
+    """Accept a cloud answer only if it preserves facts, measurements and safety rules."""
+    if not candidate or len(candidate) < 45 or len(candidate) > 1300:
+        return False
+    c = _norm_words(candidate)
+    d = _norm_words(draft)
+    if any(bad in c for bad in ("i cannot", "as an ai", "i m sorry", "sorry")):
+        return False
+    # decimal measurements must exist in the evidence (no invented numbers; dates ignored)
+    draft_nums = set(re.findall(r"\d+\.\d+", (draft + " " + latest_summary).lower()))
+    cand_nums = set(re.findall(r"\d+\.\d+", candidate.lower()))
+    if not cand_nums.issubset(draft_nums):
+        return False
+    # content-token coverage of the latest confirmed memory
+    req = {
+        t
+        for t in _norm_words(latest_summary).split()
+        if len(t) >= 4 and t not in STOPWORDS and not t.replace(".", "").isdigit()
+    }
+    if req:
+        covered = len(req & set(c.split())) / len(req)
+        if covered < 0.6:
+            return False
+    # safety / do-not rules must survive
+    if "lockout" in d or "tagout" in d:
+        if "lockout" not in c and "lock out" not in c:
+            return False
+        if "tagout" not in c and "tag out" not in c:
+            return False
+    if "do not reset" in d or ("reset" in d and ("do not" in d or "never" in d)):
+        if "not reset" not in c and "do not reset" not in c and "never reset" not in c:
+            return False
+    if "fault log" in d and "fault log" not in c:
+        return False
+    return True
+
+
+def _cloud_answer(asset_id: str, cls: str, query: str, draft: str, memory: MemoryService) -> tuple[str, bool, str]:
+    """Ask the cloud LLM to phrase the grounded answer; fall back to the draft if it drifts."""
+    llm = get_llm()
+    if not llm.available:
+        return draft, False, "cloud disabled"
+    docs = _confirmed_docs(asset_id, cls, memory)
+    if not docs:
+        return draft, False, "no evidence"
+    lines = []
+    for d in docs[:4]:
+        lines.append(f"- {d.get('technician', 'Technician')} ({str(d.get('date', ''))[:10]}): {d.get('summary', '')}")
+    user = (
+        f"Question: {query}\n\nMEMORY EVIDENCE:\n" + "\n".join(lines) +
+        f"\n\nGrounded draft (preserve all facts, measurements and safety rules):\n{draft}\n\n"
+        "Write the final answer for the technician."
+    )
+    cand = llm.chat(SYSTEM_PROMPT, user, max_tokens=340, temperature=0.1)
+    if cand and _grounding_check(cand, draft, docs[0].get("summary", "")):
+        # strip any accidental markdown markers
+        clean = re.sub(r"[*_`#]+", "", cand).strip()
+        return clean, True, f"cloud · {llm.label}"
+    return draft, False, f"cloud rejected by grounding check · {llm.label}"
 
 
 def resolve_asset(query: str, asset_id: Optional[str] = None) -> str:
@@ -145,6 +232,7 @@ def diagnose(query: str, memory: MemoryService, asset_id: Optional[str] = None) 
     trace: list[str] = []
     aid = resolve_asset(query, asset_id)
     asset = ASSETS[aid]
+    llm_backend = get_llm().label if get_llm().available else "local rules"
     trace.append(f"1. Resolved asset: {asset['short_name']} ({aid})")
 
     evidence, backend = memory.recall(aid, query, limit=8)
@@ -161,16 +249,16 @@ def diagnose(query: str, memory: MemoryService, asset_id: Optional[str] = None) 
 
     # abstain when the leading hypothesis has no confirmed memory for this asset
     abstained = top_info["confirmed"] == 0
-    # second guard: an evidence-less class shares the max keyword score with
-    # the leading known class -> symptom could be something never recorded on
-    # this asset. Be conservative: abstain and ask the expert.
+    # second guard: a class with the strongest keyword match has NO confirmed
+    # memory on this asset -> the symptom may be something never recorded here.
+    # Be conservative and abstain (semantic recall noise must not override this).
     kw_max = max((i["kw"] for _, _, i in ranked), default=0)
     if not abstained and kw_max > 0:
         unknown = next(
             (
                 (c, p, i)
                 for c, p, i in ranked
-                if i["kw"] == kw_max and i["confirmed"] == 0 and top_info["kw"] == kw_max
+                if i["kw"] == kw_max and i["confirmed"] == 0
             ),
             None,
         )
@@ -221,8 +309,13 @@ def diagnose(query: str, memory: MemoryService, asset_id: Optional[str] = None) 
         else:
             top_proof = top_info["confirmed"]
             confidence = round(min(0.98, 0.55 + 0.12 * min(top_proof, 3) + 0.2 * top_post), 3)
-            answer = ans
+            answer, cloud_ok, cloud_note = _cloud_answer(aid, top_cls, query, ans, memory)
+            llm_backend = cloud_note if get_llm().available else "local rules"
             trace.append(f"5. Grounded answer built from {top_proof} confirmed memory item(s) for {top_cls}")
+            if cloud_ok:
+                trace.append(f"6. Cloud model phrased the answer ({cloud_note}); grounding check passed")
+            elif get_llm().available:
+                trace.append(f"6. {cloud_note}; used the grounded draft")
 
     # ask the single most informative follow-up if still uncertain but answerable
     second_post = ranked[1][1] if len(ranked) > 1 else 0.0
@@ -266,7 +359,7 @@ def diagnose(query: str, memory: MemoryService, asset_id: Optional[str] = None) 
         abstained=abstained,
         trace=trace,
         memory_backend=backend,
-        llm_backend="groq" if memory.settings.use_groq else "local-rules",
+        llm_backend=llm_backend,
     )
 
 

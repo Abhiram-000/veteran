@@ -7,6 +7,7 @@ import type {
   InterviewResult,
   MemoryData,
   OutcomeResult,
+  PacksResponse,
   RiskData,
 } from "./types";
 
@@ -26,6 +27,7 @@ const json = (body: unknown): RequestInit => ({
 });
 
 export const getHealth = () => api<Health>("/api/health");
+export const getPacks = () => api<PacksResponse>("/api/industry-packs");
 export const getAssets = () => api<AssetSummary>("/api/assets");
 export const getMemory = (assetId: string) => api<MemoryData>(`/api/assets/${assetId}/memory`);
 export const getRisk = (assetId: string) => api<RiskData>(`/api/risk/${assetId}`);

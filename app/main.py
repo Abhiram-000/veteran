@@ -88,6 +88,14 @@ def health():
     }
 
 
+@app.get("/api/industry-packs")
+def industry_packs():
+    import json as _json
+
+    packs = _json.loads((ROOT / "data" / "industry_packs.json").read_text())
+    return {"packs": packs, "current": "packaging"}
+
+
 @app.get("/api/assets")
 def assets():
     m = memory()

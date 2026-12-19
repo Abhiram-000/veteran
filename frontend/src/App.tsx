@@ -6,6 +6,7 @@ import {
   getEval,
   getHealth,
   getMemory,
+  getPacks,
   getRisk,
   postBand,
   postInterview,
@@ -19,6 +20,7 @@ import type {
   EvalData,
   Health,
   InterviewResult,
+  IndustryPack,
   MemoryData,
   OutcomeResult,
   Risk,
@@ -36,13 +38,14 @@ import {
   type IconName,
 } from "./ui";
 
-type TabId = "ask" | "memory" | "risk" | "eval";
+type TabId = "ask" | "memory" | "risk" | "eval" | "packs";
 
 const TABS: { id: TabId; label: string; icon: IconName }[] = [
   { id: "ask", label: "Ask the Veteran", icon: "chat" },
   { id: "memory", label: "Machine Memory", icon: "memory" },
   { id: "risk", label: "Risk Radar", icon: "gauge" },
   { id: "eval", label: "Evaluation", icon: "eval" },
+  { id: "packs", label: "Industry Packs", icon: "grid" },
 ];
 
 const SAMPLE_QUESTIONS: Record<string, string[]> = {
@@ -96,6 +99,7 @@ export default function App() {
 
   const [evalData, setEvalData] = useState<EvalData | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
+  const [packs, setPacks] = useState<IndustryPack[]>([]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -143,6 +147,10 @@ export default function App() {
         if (tab === "memory") {
           const m = await getMemory(assetId);
           if (!ignore) setMemory(m);
+        }
+        if (tab === "packs" && packs.length === 0) {
+          const p = await getPacks();
+          if (!ignore) setPacks(p.packs);
         }
         if (tab === "risk") {
           const r = await getRisk(assetId);
@@ -292,9 +300,9 @@ export default function App() {
               <i aria-hidden="true" />
               Hindsight {health?.status.hindsight === "LIVE" ? "live" : "mirror"}
             </span>
-            <span className="lamp">
+            <span className={`lamp ${health?.status.llm !== "local rules" && health?.status.llm_label ? "lamp-on" : ""}`}>
               <i aria-hidden="true" />
-              LLM {health?.status.llm === "GROQ" ? "Groq" : "local rules"}
+              AI {health?.status.llm_label ?? "local rules"}
             </span>
             <span className={`lamp ${health?.band_room_configured ? "lamp-on" : ""}`}>
               <i aria-hidden="true" />
@@ -465,6 +473,18 @@ export default function App() {
                 </button>
               </article>
             </section>
+          )}
+
+          {!diag && !asking && (
+            <div className="packs-note">
+              <span>
+                <Icon name="grid" size={17} /> Built for the whole plant floor — packaging, plastics, food,
+                pharma, automotive, textiles and more.
+              </span>
+              <button type="button" className="btn btn-outline" onClick={() => setTab("packs")}>
+                See sub-industry packs <Icon name="arrow" size={16} />
+              </button>
+            </div>
           )}
 
           {asking && (
@@ -1026,6 +1046,99 @@ export default function App() {
               </p>
             </>
           )}
+        </main>
+      )}
+
+      {tab === "packs" && (
+        <main className="view" id="panel-packs" role="tabpanel" aria-labelledby="tab-packs">
+          <div className="view-head">
+            <h1>One memory engine, every sub-industry</h1>
+            <p>
+              The live demo runs on a filling machine, a molding machine and an air compressor. Judges and plant
+              teams should read that as a sample pack — not a limit. Every sub-industry uses the same Hindsight
+              memory engine, reasoning pipeline, Risk Radar and Exit Interview. Only the data pack changes.
+            </p>
+          </div>
+
+          <div className="pack-steps">
+            <div className="pack-step">
+              <span className="start-step">1</span>
+              <h2>Describe your machines</h2>
+              <p>Name, site, criticality and downtime cost go in <code>data/assets.json</code>.</p>
+            </div>
+            <div className="pack-step">
+              <span className="start-step">2</span>
+              <h2>List failure modes</h2>
+              <p>Failure classes and diagnostic questions go in <code>data/taxonomy.json</code>.</p>
+            </div>
+            <div className="pack-step">
+              <span className="start-step">3</span>
+              <h2>Capture the expert</h2>
+              <p>Add repair conversations or run the Exit Interview — Hindsight banks are created automatically.</p>
+            </div>
+          </div>
+
+          <div className="pack-grid">
+            {packs.map((p) => (
+              <article key={p.id} className={`pack-card ${p.current ? "pack-current" : ""}`}>
+                <header className="pack-head">
+                  <h3>{p.name}</h3>
+                  {p.current && <Stamp tone="good">Live demo pack</Stamp>}
+                </header>
+                <p className="pack-tagline">{p.tagline}</p>
+                <div className="pack-block">
+                  <span className="pack-label">Example machines</span>
+                  <div className="pack-chips">
+                    {p.machines.map((m) => (
+                      <span key={m} className="machine-tag">
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="pack-block">
+                  <span className="pack-label">Typical failure modes</span>
+                  <div className="pack-chips">
+                    {p.failure_classes.map((f) => (
+                      <span key={f} className="failure-tag">
+                        {f}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <section className="card beyond-card">
+            <div className="card-head">
+              <h2>Beyond the factory floor</h2>
+              <span className="card-note">same engine, different entity</span>
+            </div>
+            <p>
+              The pattern — recall cited history, reason under uncertainty, abstain, quantify what is at risk and
+              interview the expert before it leaves — is not specific to machines. Swap the data pack and the same
+              code base covers field service, facilities, utilities, hospitals, clinics, legal aid, agriculture,
+              microfinance, livestock, welfare entitlements and more. Nothing in the reasoning engine or the
+              Hindsight memory design assumes a factory.
+            </p>
+            <div className="pack-chips">
+              {[
+                "Field service (HVAC · elevators)",
+                "Facilities & buildings",
+                "Utilities & water",
+                "Hospitals & clinics",
+                "Legal aid",
+                "Agriculture",
+                "Microfinance",
+                "Public welfare",
+              ].map((x) => (
+                <span key={x} className="machine-tag">
+                  {x}
+                </span>
+              ))}
+            </div>
+          </section>
         </main>
       )}
 

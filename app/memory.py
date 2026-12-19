@@ -335,11 +335,15 @@ class MemoryService:
         return self._live_ok
 
     def status(self) -> dict:
-        groq_live = bool(self.settings.groq_api_key)
+        from .llm import get_llm
+
+        llm = get_llm().status()
         return {
             "hindsight": "LIVE" if self.hindsight_live() else "LOCAL MIRROR",
-            "llm": "GROQ" if groq_live else "LOCAL RULES",
-            "model": self.settings.groq_model if groq_live else "deterministic",
+            "llm": "CLOUD" if llm["llm"] == "cloud" else "LOCAL RULES",
+            "llm_label": llm["llm_label"],
+            "llm_provider": llm["llm_provider"],
+            "model": llm["model"],
         }
 
     # -- memory ops ----------------------------------------------------- #

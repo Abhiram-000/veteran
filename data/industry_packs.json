@@ -1,0 +1,59 @@
+[
+  {
+    "id": "packaging",
+    "name": "Packaging & Filling",
+    "tagline": "Bottling lines, fillers, cappers, labellers",
+    "current": true,
+    "machines": ["Bottle Filling Machine", "Capping Machine", "Labelling Machine", "Shrink Wrapper"],
+    "failure_classes": ["Star-wheel sensor drift", "Nozzle clogging", "Fill-volume drift", "Clutch / belt wear", "Electrical fault"]
+  },
+  {
+    "id": "plastics",
+    "name": "Plastics & Injection Molding",
+    "tagline": "Moulders, extruders, blow moulding",
+    "machines": ["Injection Molding Machine", "Extruder", "Blow Molding Machine", "Chiller"],
+    "failure_classes": ["Heater band failure", "Hydraulic leak", "Mold clamp misalignment", "Barrel temperature drift", "Sensor drift"]
+  },
+  {
+    "id": "food",
+    "name": "Food & Beverage",
+    "tagline": "Processing lines, ovens, cold rooms",
+    "machines": ["Mixer / Blender", "Tunnel Oven", "Conveyor", "Cold Room Compressor", "Filler"],
+    "failure_classes": ["Refrigeration fouling", "Seal / gasket leak", "Belt wear", "Burner / heater fault", "Temperature sensor drift"]
+  },
+  {
+    "id": "pharma",
+    "name": "Pharma & Nutraceutical",
+    "tagline": "Tablet presses, blister packers, autoclaves",
+    "machines": ["Tablet Press", "Blister Packing Machine", "Autoclave", "Bottle Filler"],
+    "failure_classes": ["Compression force drift", "Sealing temperature fault", "Vacuum / pressure leak", "Sensor calibration drift", "Conveyor jam"]
+  },
+  {
+    "id": "automotive",
+    "name": "Automotive & Metal",
+    "tagline": "CNC cells, presses, welding lines",
+    "machines": ["CNC Machine", "Hydraulic Press", "Welding Robot", "Air Compressor", "Conveyor"],
+    "failure_classes": ["Spindle bearing wear", "Hydraulic pressure loss", "Coolant flow blockage", "Electrode / weld fault", "Compressor fouling"]
+  },
+  {
+    "id": "textile",
+    "name": "Textile & Garment",
+    "tagline": "Looms, dyeing houses, stitching lines",
+    "machines": ["Weaving Loom", "Dyeing Machine", "Stitching Line", "Steam Boiler", "Compressor"],
+    "failure_classes": ["Thread / yarn break", "Nozzle blockage", "Heater / steam fault", "Belt or bearing wear", "Sensor drift"]
+  },
+  {
+    "id": "printing",
+    "name": "Printing & Paper",
+    "tagline": "Presses, cutters, folders",
+    "machines": ["Offset Press", "Paper Cutter", "Folder", "Ink Pump", "Compressor"],
+    "failure_classes": ["Roller misalignment", "Ink / varnish clogging", "Blade wear", "Register drift", "Electrical fault"]
+  },
+  {
+    "id": "facilities",
+    "name": "Facilities & Utilities",
+    "tagline": "HVAC, pumps, power rooms",
+    "machines": ["Air Compressor", "Pump", "Chiller", "Generator", "Cooling Tower"],
+    "failure_classes": ["Condenser fouling", "Bearing / belt wear", "Oil leak", "Electrical / starter fault", "Valve or pump blockage"]
+  }
+]

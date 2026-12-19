@@ -115,7 +115,7 @@ export type EvalData = {
 export type Health = {
   ok: boolean;
   version: string;
-  status: { hindsight: string; llm: string; model: string };
+  status: { hindsight: string; llm: string; llm_label?: string; llm_provider?: string; model: string };
   band_room_configured: boolean;
 };
 export type OutcomeResult = {
@@ -131,3 +131,12 @@ export type InterviewResult = {
   backend: string;
 };
 export type AssetSummary = { assets: Asset[] };
+export type IndustryPack = {
+  id: string;
+  name: string;
+  tagline: string;
+  current?: boolean;
+  machines: string[];
+  failure_classes: string[];
+};
+export type PacksResponse = { packs: IndustryPack[]; current: string };
