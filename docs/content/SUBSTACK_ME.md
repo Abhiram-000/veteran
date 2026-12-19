@@ -1,97 +1,61 @@
-# The Old Rule Said Reset the PLC. Hindsight Knows Which Rule Is Current.
+# Meet Veteran: A Memory-First Maintenance Copilot Built on Hindsight
 
-### What building per-machine memory banks with Hindsight taught us about contradictions, proof counts, and why memory is not a search index
+### Your plant's memory never retires — cited answers, a handover risk score, and an agent that interviews the retiring expert before they leave
 
-Two notes from the same technician, fifteen months apart.
+Suresh has kept a factory's Bottle Filling Machine running for 31 years. He knows that a startup jam is almost always the star-wheel sensor gap drifting to about 2.5 mm. He knows you check it with a feeler gauge before touching anything else, and that resetting the PLC first is the worst thing you can do because it wipes the fault log. None of that is written down. In 90 days, he retires.
 
-August 2025: *"Reset the PLC after a jam — it clears the alarm."*
+This is not one factory's problem. A 2025 APQC/eGain survey of 1,000 professionals found that 92% of organizations do not consistently capture knowledge from retiring staff, and 58% of C-suite respondents are very worried about it. Panopto's research found 42% of institutional knowledge is unique to the person holding it. In manufacturing and field service, roughly a quarter of workers are 55 or older, and 80% of mean-time-to-repair is spent on diagnosis, not the fix.
 
-November 2026: *"Do NOT reset the PLC first. It wipes the fault log. Check the star-wheel sensor gap."*
+Enterprise tools answer this with video, AR, sensors and a CMMS. A 15-person shop has none of that. It has a veteran, a newcomer and a WhatsApp group.
 
-A vector search index returns both notes side by side and calls it retrieval. A veteran technician knows which rule is current. That difference is the whole reason we built our memory layer on [Hindsight](https://hindsight.vectorize.io/).
+So we built **Veteran** — a memory-first maintenance copilot built on [Hindsight](https://hindsight.vectorize.io/). Try it live at [veteran-hindsight.vercel.app](https://veteran-hindsight.vercel.app).
 
-We built **Veteran**, a memory-first maintenance copilot for small factories. A retiring technician — Suresh, 31 years on the floor — simply talks about his repairs. Hindsight stores that knowledge per machine. A new technician asks in plain language and gets the veteran's own confirmed fix, with citations, a confidence score and an evidence ledger. The agent abstains when it has never seen the fault, scores the handover risk of every machine, and interviews the expert about the gaps before he retires.
+## What Veteran does
 
-I worked on the Hindsight memory design. Here is what that actually looked like.
+Veteran turns a retiring technician's everyday conversation into a living memory of every machine, then puts that memory to work for the next technician.
 
-## One isolated bank per machine
+- **Ask the Veteran.** A new technician types a question in plain language — *"The filling machine keeps jamming at startup. What should I check first?"* — and gets the veteran's own confirmed fix with citations: *"Check the star-wheel sensor gap first. It should be about 1.2 mm and has drifted to 2.5 mm (Suresh, 2026-11-14), 2.8 mm (Suresh, 2026-06-03) and 2.6 mm (Suresh, 2026-02-11). Do NOT reset the PLC first — it wipes the fault log. Always lockout/tagout before opening the guard."* Every claim links to an evidence card with the technician, date, outcome type and memory source. The answer is phrased by a cloud model (Arena `claude-sonnet-5-5`) and checked against retrieved evidence before it is shown.
+- **Honest abstention.** Ask about a fault nobody ever recorded — *"The filling machine fill volume is drifting. What offset should I use?"* — and Veteran refuses to guess. *"I don't know — this isn't in Filling Machine's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."* It never invents a procedure, a measurement or a safety rule.
 
-Hindsight memory banks are isolated containers, so we gave every machine its own: `asset-fl-3` for the Bottle Filling Machine, `asset-im-4` for the Injection Molding Machine, `asset-ac-2` for the Air Compressor. What is known about the compressor should never leak into an answer about the filler.
-
-Each bank is created with its own configuration:
-
-- `retain_mission` — extract the symptom, machine state, measurements, diagnostic steps, root cause, fix, parts, safety rules, technician, date and outcome.
-- `observations_mission` — merge repeated fixes into durable beliefs with proof counts, keep the newest confirmed outcome current, and preserve superseded advice.
-- `reflect_mission` — answer as that machine's 31-year master: cite the technician and date, never invent part numbers, safety first.
-- a skeptical, literal disposition with moderate empathy — a shop-floor tone rather than a polite chatbot.
-
-Our seed corpus is 19 realistic repair conversations. Each one is retained as a `Name (timestamp): text` document with a deterministic `document_id`, a `context` such as `repair_session` or `exit_interview`, tags like `failure_class:sensor_drift` and `outcome:confirmed_fix`, and metadata for the technician and outcome. Deterministic IDs make re-seeding idempotent, and the tags make a machine's history filterable.
-
-```python
-client.retain(
-    bank_id="asset-fl-3",
-    content=transcript,                    # "Suresh (2026-11-14T09:12:00+05:30): ..."
-    context="repair_session",
-    document_id="asset:fl-3:repair:2026-11-14:suresh",
-    tags=["symptom:jam_at_startup", "failure_class:sensor_drift", "outcome:confirmed_fix"],
-    metadata={"asset": "Filling Machine", "technician": "Suresh"},
-)
-```
-
-## Retain extracts facts, not chunks
-
-We did not want a pile of transcripts. Hindsight processes each retained document into typed memories and linked entities — `world` facts ("the star-wheel sensor gap should be 1.2 mm"), `experience` facts ("Suresh adjusted the gap from 2.5 mm to 1.2 mm and the jam cleared") and consolidated `observation` results.
-
-That structure shows up in the UI as an evidence ledger. Every row carries the technician, the date, the outcome type and a `hindsight` badge. When a new technician reads "check the star-wheel sensor gap first", they can see it came from three confirmed repairs in February, June and November 2026 — not from a language model's imagination.
-
-## Recall is four searches, not one
-
-A question to Veteran goes through Hindsight's `recall()`, which runs four retrieval strategies in parallel — semantic similarity, keyword search, graph traversal through linked entities, and temporal search — then fuses and reranks them. Different questions need different arms:
-
-- *"What did Suresh do when the Air Compressor overheated last summer?"* needs temporal retrieval.
-- *"Who fixed the Filling Machine startup jams and how many times?"* needs facts linked to a machine, a person and dates.
-- *"Can I reset the PLC when the filling machine jams?"* needs the superseding rule, not the older note.
-
-Because the graph links entities, two facts that were never stored in the same document can still answer a question together. And because the API returns typed memories with context, metadata and timestamps, the UI can cite them instead of dumping a blob.
-
-## Observations turn repeats into beliefs
-
-This is the part a plain vector store cannot do. The filling machine's startup jam was fixed three times over nine months. Instead of three near-identical chunks competing for the top of a search, the belief is consolidated: **star-wheel sensor gap drift, confirmed ×3**, with the evidence quotes and the history attached.
-
-When a technician clicks "That worked", a new experience fact is retained and the proof count goes from ×3 to ×4. When someone clicks "It failed", that is retained too, so the agent can steer away from an approach that already disappointed. The observation is refined rather than overwritten — a belief with receipts.
+![Veteran answers with cited memory from Hindsight](REPLACE_WITH_02-answer.png)
+*A docket-style cited answer: confidence meter, evidence cards from Hindsight Cloud and the reasoning trace.*
+- **Machine Memory.** Each machine has a living belief ledger: repeated fixes consolidate into a single belief with a proof count (star-wheel sensor gap drift, confirmed ×3), each supported by dated quotes. Old advice — *"reset the PLC"* from August 2025 — is kept as superseded history while the newer confirmed rule becomes the active answer.
 
 ![Machine Memory belief ledger](REPLACE_WITH_04-memory.png)
-*The belief ledger: proof counts, quotes, first seen / last confirmed and the superseded advice kept below.*
+*Each machine's belief ledger: proof counts, quotes and superseded history.*
+- **Knowledge Risk Radar.** Memory becomes a management number. Every machine gets a handover-risk score built from single-technician dependency, coverage of critical failure modes, staleness and missing modes — with a rupee exposure per hour. The filling machine starts at **71% risk**, 100% single-source knowledge, ₹31,950/hour exposure, with two failure modes never recorded.
+- **Proactive Exit Interview.** The agent turns its own knowledge gaps into targeted questions for the retiring expert — and mirrors the question into a Band AI handover room. When Suresh answers a gap question, the answer is retained as verified memory, a new observation appears, and the risk score drops **71% → 64% live**. The same question that was abstained before now gets a cited answer.
 
-## Contradictions should be superseded, not deleted
+![Knowledge Risk Radar and Exit Interview](REPLACE_WITH_03-risk.png)
+*The Risk Radar turns memory gaps into a handover score; answering one gap drops risk from 71% to 64% live.*
+- **Outcome learning.** When a technician clicks *"That worked"*, an experience fact is retained, the proof count goes from ×3 to ×4, and the priors update. *"It failed"* is retained too, so the agent remembers approaches that disappointed.
+- **Built for every sub-industry.** The live demo pack is Packaging & Filling, but machines, failure modes and conversations are just data. Plastics and injection molding, food and beverage, pharma, automotive and metal, textiles, printing and facilities all use the same engine; the app's Industry Packs tab shows eight packs.
 
-The old "reset the PLC" note is still in memory. Deleting it would erase how the team learned the rule; treating it as current would make the agent dangerous. Hindsight observations keep the newest confirmed outcome as the active belief while preserving the older advice as history.
+![Industry packs](REPLACE_WITH_07-packs.png)
+*One memory engine, eight sub-industry packs.*
 
-That is why our answer to "Can I reset the PLC?" says **"Do NOT reset the PLC first — it wipes the fault log"** with a citation, and why the Machine Memory tab shows the old note folded away under "Superseded advice kept in history". The contradiction became a feature instead of noise.
+## Why Hindsight makes it possible
 
-## Memory is written back, not just read
+A chatbot with a vector index would retrieve the closest paragraphs and call it memory. Veteran needs memory that knows the difference between current and old, counts its evidence, and can be written to.
 
-Veteran is not read-only memory. Two paths write back into Hindsight:
+We gave every machine its own isolated **Hindsight memory bank** (`asset-fl-3`, `asset-im-4`, `asset-ac-2`) and configured each bank with a `retain_mission` (extract measurements, diagnostic steps, fixes, safety rules, technician, date, outcome), an `observations_mission` (merge repeated fixes into durable beliefs, keep the newest confirmed outcome current, preserve superseded advice) and a `reflect_mission` (answer as the machine's veteran master, cite technician and date).
 
-1. **Exit Interview.** The agent detects failure modes with no confirmed memory on a machine and turns them into targeted questions for the retiring expert. When Suresh answers one in the app, the answer is retained as a verified fact, a new observation appears, and the machine's handover risk drops from **71% to 64%** live. The same question that was previously abstained now returns a cited answer.
-2. **Outcome feedback.** "That worked" and "It failed" are retained as experience facts. The proof count and the risk calculation update, so the memory keeps improving after the expert has left.
+Nineteen realistic repair conversations were retained with deterministic document IDs, context labels, tags such as `failure_class:sensor_drift` and `outcome:confirmed_fix`, and metadata, so seeding is idempotent. Hindsight extracts typed `world` and `experience` facts, links entities into a graph, and consolidates repeats into `observation` results — the proof counts and quotes the UI shows.
 
-The Knowledge Risk Radar is computed directly from that memory: single-technician dependency, coverage of critical failure modes, staleness and missing modes. Memory stops being a chatbot feature and becomes a management number — ₹31,950 per hour of downtime exposure for the filling machine at 71% risk.
+Live questions call Hindsight's `recall()`, whose four parallel strategies — semantic, BM25 keyword, graph traversal and temporal search — fuse and rerank into typed memories. That is why *"What did Suresh do when the Air Compressor overheated last summer?"* and *"Who fixed the start-up jams and how many times?"* both work. When the expert answers an Exit Interview question or a technician confirms a fix, Veteran calls `retain()` to write that back into Hindsight.
 
-![Knowledge Risk Radar](REPLACE_WITH_03-risk.png)
-*Answering one gap question retains verified memory and drops handover risk from 71% to 64% live.*
+On top of Hindsight, a small reasoning layer grades evidence, builds calibrated differential hypotheses from a Beta-Binomial outcome ledger, picks the single most informative follow-up question, abstains conservatively when a failure mode has never been recorded, and verifies every cloud-written answer against the evidence. On our 20-question golden set — direct recall, multi-hop, temporal and abstention cases — Veteran scores **20/20** with **100% citation coverage**, both live (Hindsight Cloud + cloud LLM) and offline.
 
-## What we learned (including what did not work)
+## Who it is for
 
-- **Semantic recall noise is real.** Ask about a failure mode nobody ever recorded, and `recall()` still returns the eight closest memories — which pushed a known class to the top. We added a conservative guard: if the class with the strongest keyword match has zero confirmed memories on this asset, abstain and file a gap. That is the difference between 4/4 correct abstentions and 0/4 on our golden set.
-- **A rebuildable local read model earns its place.** Live Hindsight recall takes roughly 1.7–2.0 seconds. We mirror the corpus locally for deterministic risk analytics, the evaluation harness and offline fallback, while Hindsight stays the source of truth. The UI tells you when it is on the mirror.
-- **Consolidation is eventually consistent.** For a demo you must seed early and poll, or the observation you want to show has not been written yet. The chat UX teaches you patience.
-- **Honest limits:** our 20-question golden set is curated for this three-machine corpus, not a public benchmark. The deployed serverless demo keeps short-lived runtime feedback in `/tmp`. Hindsight's observation model handles our contradictions well, but a noisy transcript still needs a clean extraction mission.
+Small and mid-size factories, workshops, field-service firms and facility teams that keep machines running with a handful of experienced technicians and no CMMS. If losing one person would mean weeks of slower diagnosis, Veteran is for your floor.
 
-## Try it
+## Try it and read the code
 
-Veteran is live at [veteran-hindsight.vercel.app](https://veteran-hindsight.vercel.app) — ask the Filling Machine about a startup jam, then ask about fill-volume drift and watch it refuse to guess. The source is on [GitHub](https://github.com/Abhiram-000/veteran).
+Veteran is live at [veteran-hindsight.vercel.app](https://veteran-hindsight.vercel.app). Ask the Filling Machine about a startup jam, then ask about fill-volume drift to see it refuse to guess. The source, evaluation and docs are at [github.com/Abhiram-000/veteran](https://github.com/Abhiram-000/veteran).
 
-Memory is not a search index. With Hindsight it can be a living record of what a machine's best technician knew, which rule is current today, and what the next technician still needs to ask.
+**Honest limits:** the 20-question golden set is curated for this three-machine demo corpus rather than a public benchmark; the deployed serverless demo keeps short-lived runtime feedback in `/tmp`; and Hindsight consolidation is eventually consistent, so the seed runs ahead of the demo. None of that changes the product's core promise.
+
+When a 30-year technician retires, his memory should not walk out with him. With Hindsight, the next technician can inherit it — cited, calibrated and still improving.
 
 *Live demo: [veteran-hindsight.vercel.app](https://veteran-hindsight.vercel.app) · [Repo](https://github.com/Abhiram-000/veteran) · [Hindsight docs](https://hindsight.vectorize.io/) · [Hindsight on GitHub](https://github.com/vectorize-io/hindsight) · [What is agent memory?](https://vectorize.io/what-is-agent-memory)*
