@@ -1,0 +1,133 @@
+export type Risk = {
+  asset_id: string;
+  score: number;
+  missing_share: number;
+  thin_share: number;
+  single_tech_share: number;
+  missing_classes: string[];
+  thin_classes: string[];
+  top_technician: string | null;
+  docs_count: number;
+  observations_count: number;
+  downtime_cost_per_hour: number;
+  exposure_per_hour: number;
+};
+export type Asset = {
+  id: string;
+  name: string;
+  short_name: string;
+  site: string;
+  downtime_cost_per_hour: number;
+  critical_classes: string[];
+  retiring_expert: string;
+  retiring_in_days: number;
+  risk: Risk;
+};
+export type Evidence = {
+  id: string;
+  text: string;
+  kind: string;
+  technician?: string | null;
+  date?: string | null;
+  proof_count: number;
+  tags: string[];
+  failure_class?: string | null;
+  outcome?: string | null;
+  score: number;
+  source: string;
+};
+export type Hypothesis = {
+  failure_class: string;
+  label: string;
+  probability: number;
+  prior?: number | null;
+  rationale: string;
+};
+export type Diagnosis = {
+  asset_id: string;
+  query: string;
+  answer: string;
+  evidence: Evidence[];
+  hypotheses: Hypothesis[];
+  next_question?: string | null;
+  question_reason?: string | null;
+  confidence: number;
+  abstained: boolean;
+  trace: string[];
+  memory_backend: string;
+  llm_backend: string;
+};
+export type Observation = {
+  failure_class: string;
+  label: string;
+  short: string;
+  belief: string;
+  proof_count: number;
+  technicians: string[];
+  first_seen: string;
+  last_confirmed: string;
+  evidence_ids: string[];
+  quotes: { date: string; technician: string; text: string }[];
+  superseded: { date: string; technician: string; text: string }[];
+};
+export type Doc = {
+  doc_id: string;
+  date: string;
+  technician: string;
+  context: string;
+  failure_class: string;
+  outcome: string;
+  summary: string;
+  tags: string[];
+};
+export type MemoryData = { asset: Asset; observations: Observation[]; documents: Doc[]; risk: Risk };
+export type Gap = { id: string; failure_class: string; kind: string; question: string; priority: number };
+export type RiskData = { asset: Asset; risk: Risk; gaps: Gap[] };
+export type BandMessage = { ts: string; text: string; sent: boolean; backend: string };
+export type EvalRow = {
+  id: string;
+  category: string;
+  answerable: boolean;
+  passed: boolean;
+  abstained: boolean;
+  confidence: number;
+  expected_classes: string[];
+  top_hypothesis: string | null;
+  must_include_ok: boolean;
+  citations: number;
+  answer: string;
+};
+export type EvalData = {
+  total: number;
+  passed: number;
+  accuracy: number;
+  answerable_passed: number;
+  answerable_total: number;
+  answerable_accuracy: number;
+  abstention_correct: number;
+  abstention_total: number;
+  abstention_accuracy: number;
+  citation_coverage: number;
+  mean_confidence: number;
+  memory_backend: string;
+  rows: EvalRow[];
+};
+export type Health = {
+  ok: boolean;
+  version: string;
+  status: { hindsight: string; llm: string; model: string };
+  band_room_configured: boolean;
+};
+export type OutcomeResult = {
+  proof_count: number;
+  outcome: string;
+  risk: Risk;
+  backend?: string;
+};
+export type InterviewResult = {
+  before: Risk;
+  after: Risk;
+  delta: number;
+  backend: string;
+};
+export type AssetSummary = { assets: Asset[] };

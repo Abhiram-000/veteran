@@ -1,118 +1,49 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  diagnose,
+  getAssets,
+  getBandLog,
+  getEval,
+  getHealth,
+  getMemory,
+  getRisk,
+  postBand,
+  postInterview,
+  postOutcome,
+  runEval,
+} from "./api";
+import type {
+  Asset,
+  BandMessage,
+  Diagnosis,
+  EvalData,
+  Health,
+  InterviewResult,
+  MemoryData,
+  OutcomeResult,
+  Risk,
+  RiskData,
+} from "./types";
+import {
+  ConfidenceMeter,
+  EvidenceEntry,
+  Icon,
+  RiskGauge,
+  Stamp,
+  humanClass,
+  inr,
+  pct,
+  type IconName,
+} from "./ui";
 
-type Risk = {
-  asset_id: string;
-  score: number;
-  missing_share: number;
-  thin_share: number;
-  single_tech_share: number;
-  missing_classes: string[];
-  thin_classes: string[];
-  top_technician: string | null;
-  docs_count: number;
-  observations_count: number;
-  downtime_cost_per_hour: number;
-  exposure_per_hour: number;
-};
-type Asset = {
-  id: string;
-  name: string;
-  short_name: string;
-  site: string;
-  downtime_cost_per_hour: number;
-  critical_classes: string[];
-  retiring_expert: string;
-  retiring_in_days: number;
-  risk: Risk;
-};
-type Evidence = {
-  id: string;
-  text: string;
-  kind: string;
-  technician?: string | null;
-  date?: string | null;
-  proof_count: number;
-  tags: string[];
-  failure_class?: string | null;
-  outcome?: string | null;
-  score: number;
-  source: string;
-};
-type Hypothesis = { failure_class: string; label: string; probability: number; prior?: number | null; rationale: string };
-type Diagnosis = {
-  asset_id: string;
-  query: string;
-  answer: string;
-  evidence: Evidence[];
-  hypotheses: Hypothesis[];
-  next_question?: string | null;
-  question_reason?: string | null;
-  confidence: number;
-  abstained: boolean;
-  trace: string[];
-  memory_backend: string;
-  llm_backend: string;
-};
-type Observation = {
-  failure_class: string;
-  label: string;
-  short: string;
-  belief: string;
-  proof_count: number;
-  technicians: string[];
-  first_seen: string;
-  last_confirmed: string;
-  evidence_ids: string[];
-  quotes: { date: string; technician: string; text: string }[];
-  superseded: { date: string; technician: string; text: string }[];
-};
-type Doc = {
-  doc_id: string;
-  date: string;
-  technician: string;
-  context: string;
-  failure_class: string;
-  outcome: string;
-  summary: string;
-  tags: string[];
-};
-type MemoryData = { asset: Asset; observations: Observation[]; documents: Doc[]; risk: Risk };
-type Gap = { id: string; failure_class: string; kind: string; question: string; priority: number };
-type RiskData = { asset: Asset; risk: Risk; gaps: Gap[] };
-type EvalRow = {
-  id: string;
-  category: string;
-  answerable: boolean;
-  passed: boolean;
-  abstained: boolean;
-  confidence: number;
-  expected_classes: string[];
-  top_hypothesis: string | null;
-  must_include_ok: boolean;
-  citations: number;
-  answer: string;
-};
-type EvalData = {
-  total: number;
-  passed: number;
-  accuracy: number;
-  answerable_passed: number;
-  answerable_total: number;
-  answerable_accuracy: number;
-  abstention_correct: number;
-  abstention_total: number;
-  abstention_accuracy: number;
-  citation_coverage: number;
-  mean_confidence: number;
-  memory_backend: string;
-  rows: EvalRow[];
-};
-type Health = {
-  ok: boolean;
-  version: string;
-  status: { hindsight: string; llm: string; model: string };
-  band_room_configured: boolean;
-};
+type TabId = "ask" | "memory" | "risk" | "eval";
+
+const TABS: { id: TabId; label: string; icon: IconName }[] = [
+  { id: "ask", label: "Ask the Veteran", icon: "chat" },
+  { id: "memory", label: "Machine Memory", icon: "memory" },
+  { id: "risk", label: "Risk Radar", icon: "gauge" },
+  { id: "eval", label: "Evaluation", icon: "eval" },
+];
 
 const SAMPLE_QUESTIONS: Record<string, string[]> = {
   "fl-3": [
@@ -133,136 +64,62 @@ const SAMPLE_QUESTIONS: Record<string, string[]> = {
   ],
 };
 
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(url, init);
-  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
-  return (await r.json()) as T;
-}
-
-function pct(n: number) {
-  return `${Math.round(n * 100)}%`;
-}
-
-function inr(n: number) {
-  return `₹${n.toLocaleString("en-IN")}`;
-}
-
-function riskLabel(score: number) {
-  if (score >= 70) return { label: "HIGH RISK", cls: "bad" };
-  if (score >= 45) return { label: "ELEVATED", cls: "warn" };
-  return { label: "LOW", cls: "good" };
-}
-
-function Tabs({
-  tab,
-  setTab,
-  evalOk,
-}: {
-  tab: string;
-  setTab: (t: string) => void;
-  evalOk: boolean;
-}) {
-  return (
-    <nav className="tabs">
-      {[
-        ["ask", "💬 Ask the Veteran"],
-        ["memory", "🧠 Machine Memory"],
-        ["risk", "🚨 Risk Radar & Exit Interview"],
-        ["eval", `📊 Evaluation${evalOk ? "" : ""}`],
-      ].map(([id, label]) => (
-        <button key={id} className={`tab ${tab === id ? "active" : ""}`} onClick={() => setTab(id)}>
-          {label}
-        </button>
-      ))}
-    </nav>
-  );
-}
-
-function EvidenceCard({ e }: { e: Evidence }) {
-  const good = e.outcome === "confirmed_fix" || e.outcome === "verified_fact";
-  return (
-    <div className="ev-card">
-      <div className="ev-head">
-        <span className={`chip ${e.kind === "observation" ? "chip-obs" : ""}`}>{e.kind}</span>
-        <span className="ev-meta">
-          {e.technician || "—"} · {e.date || "—"}
-        </span>
-        {e.outcome && (
-          <span className={`chip ${good ? "chip-good" : "chip-warn"}`}>{e.outcome.replace(/_/g, " ")}</span>
-        )}
-        <span className="chip chip-ghost">{e.source}</span>
-      </div>
-      <p>{e.text}</p>
-    </div>
-  );
-}
-
-function ConfidenceBar({ value }: { value: number }) {
-  return (
-    <div className="conf">
-      <div className="conf-track">
-        <div className="conf-fill" style={{ width: `${Math.max(4, Math.round(value * 100))}%` }} />
-      </div>
-      <span className="mono">{pct(value)}</span>
-    </div>
-  );
+function riskTone(score: number) {
+  if (score >= 70) return { label: "High risk", tone: "bad" as const };
+  if (score >= 45) return { label: "Elevated", tone: "warn" as const };
+  return { label: "Contained", tone: "good" as const };
 }
 
 export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [assetId, setAssetId] = useState("fl-3");
-  const [tab, setTab] = useState("ask");
+  const [tab, setTab] = useState<TabId>("ask");
   const [err, setErr] = useState("");
+  const [offline, setOffline] = useState(false);
 
   const [query, setQuery] = useState("");
   const [diag, setDiag] = useState<Diagnosis | null>(null);
   const [asking, setAsking] = useState(false);
-  const [outcome, setOutcome] = useState<{ proof_count: number; outcome: string; risk: Risk } | null>(null);
+  const [outcome, setOutcome] = useState<OutcomeResult | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const [memory, setMemory] = useState<MemoryData | null>(null);
   const [riskData, setRiskData] = useState<RiskData | null>(null);
   const [gapId, setGapId] = useState("");
   const [answerText, setAnswerText] = useState("");
   const [interviewBusy, setInterviewBusy] = useState(false);
-  const [interviewResult, setInterviewResult] = useState<{
-    before: Risk;
-    after: Risk;
-    delta: number;
-    backend: string;
-  } | null>(null);
-  const [bandLog, setBandLog] = useState<{ ts: string; text: string; sent: boolean; backend: string }[]>([]);
+  const [interviewResult, setInterviewResult] = useState<InterviewResult | null>(null);
+  const [bandLog, setBandLog] = useState<BandMessage[]>([]);
   const [bandMsg, setBandMsg] = useState("");
+  const [bandSending, setBandSending] = useState(false);
 
   const [evalData, setEvalData] = useState<EvalData | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
 
+  const inputRef = useRef<HTMLInputElement>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
   const asset = useMemo(() => assets.find((a) => a.id === assetId), [assets, assetId]);
-  const risk = useMemo(() => {
-    const r = riskData?.risk ?? asset?.risk;
-    return r;
-  }, [riskData, asset]);
+  const risk: Risk | undefined = riskData?.risk ?? asset?.risk;
+  const selectedGap = riskData?.gaps.find((g) => g.id === gapId) ?? riskData?.gaps[0];
 
   async function refreshAssets() {
-    const d = await api<{ assets: Asset[] }>("/api/assets");
-    setAssets(d.assets);
+    const data = await getAssets();
+    setAssets(data.assets);
   }
 
   useEffect(() => {
     (async () => {
       try {
-        const [h, a, e, b] = await Promise.all([
-          api<Health>("/api/health"),
-          api<{ assets: Asset[] }>("/api/assets"),
-          api<EvalData>("/api/eval"),
-          api<{ messages: any[] }>("/api/band/log"),
-        ]);
+        const [h, a, e, b] = await Promise.all([getHealth(), getAssets(), getEval(), getBandLog()]);
         setHealth(h);
         setAssets(a.assets);
         setEvalData(e);
-        setBandLog(b.messages.reverse());
+        setBandLog([...b.messages].reverse());
       } catch (e) {
-        setErr(String(e));
+        setOffline(true);
+        setErr(e instanceof Error ? e.message : String(e));
       }
     })();
   }, []);
@@ -271,6 +128,7 @@ export default function App() {
     setDiag(null);
     setOutcome(null);
     setQuery("");
+    setCopied(false);
     setMemory(null);
     setRiskData(null);
     setInterviewResult(null);
@@ -279,309 +137,477 @@ export default function App() {
   }, [assetId]);
 
   useEffect(() => {
+    let ignore = false;
     (async () => {
-      if (tab === "memory") {
-        setMemory(await api<MemoryData>(`/api/assets/${assetId}/memory`));
-      }
-      if (tab === "risk") {
-        const r = await api<RiskData>(`/api/risk/${assetId}`);
-        setRiskData(r);
-        if (r.gaps.length) {
-          setGapId((prev) => (r.gaps.some((g) => g.id === prev) ? prev : r.gaps[0].id));
-        } else {
-          setGapId("");
+      try {
+        if (tab === "memory") {
+          const m = await getMemory(assetId);
+          if (!ignore) setMemory(m);
         }
+        if (tab === "risk") {
+          const r = await getRisk(assetId);
+          if (ignore) return;
+          setRiskData(r);
+          setGapId((prev) => (r.gaps.some((g) => g.id === prev) ? prev : r.gaps[0]?.id ?? ""));
+        }
+      } catch (e) {
+        if (!ignore) setErr(e instanceof Error ? e.message : String(e));
       }
     })();
+    return () => {
+      ignore = true;
+    };
   }, [tab, assetId]);
 
-  async function ask(q?: string) {
-    const text = (q ?? query).trim();
-    if (!text) return;
+  async function ask(raw?: string) {
+    const text = (raw ?? query).trim();
+    if (!text || asking) return;
     setQuery(text);
     setAsking(true);
     setDiag(null);
     setOutcome(null);
+    setCopied(false);
     setErr("");
     try {
-      const d = await api<Diagnosis>("/api/diagnose", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: text, asset_id: assetId }),
-      });
+      const d = await diagnose(text, assetId);
       setDiag(d);
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setAsking(false);
     }
   }
 
   async function sendOutcome(confirmed: boolean) {
-    if (!diag) return;
-    const top = diag.hypotheses[0];
-    if (!top) return;
+    if (!diag || !diag.hypotheses[0]) return;
     try {
-      const r = await api<any>("/api/outcome", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          asset_id: diag.asset_id,
-          failure_class: top.failure_class,
-          confirmed,
-          query: diag.query,
-          answer: diag.answer,
-        }),
+      const res = await postOutcome({
+        assetId: diag.asset_id,
+        failureClass: diag.hypotheses[0].failure_class,
+        confirmed,
+        query: diag.query,
+        answer: diag.answer,
       });
-      setOutcome({ proof_count: r.proof_count, outcome: r.outcome, risk: r.risk });
+      setOutcome(res);
       await refreshAssets();
+      if (tab === "risk") setRiskData(await getRisk(assetId));
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function copyAnswer() {
+    if (!diag) return;
+    try {
+      await navigator.clipboard.writeText(diag.answer);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
     }
   }
 
   async function submitInterview() {
-    if (!riskData || !gapId || !answerText.trim()) return;
-    const gap = riskData.gaps.find((g) => g.id === gapId);
-    if (!gap) return;
+    if (!selectedGap || !answerText.trim() || interviewBusy) return;
     setInterviewBusy(true);
     setInterviewResult(null);
+    setErr("");
     try {
-      const r = await api<any>("/api/interview/answer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ asset_id: assetId, failure_class: gap.failure_class, answer: answerText.trim() }),
-      });
-      setInterviewResult({
-        before: r.before,
-        after: r.after,
-        delta: r.delta,
-        backend: r.backend,
-      });
+      const r = await postInterview(assetId, selectedGap.failure_class, answerText.trim());
+      setInterviewResult(r);
       setAnswerText("");
       await refreshAssets();
-      const rd = await api<RiskData>(`/api/risk/${assetId}`);
+      const rd = await getRisk(assetId);
       setRiskData(rd);
       if (rd.gaps.length) setGapId(rd.gaps[0].id);
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setInterviewBusy(false);
     }
   }
 
-  async function postToBand(text?: string) {
+  async function sendToBand(text?: string) {
     const msg =
       text ??
       (bandMsg.trim() ||
-        (riskData?.gaps.find((g) => g.id === gapId)
-          ? `Question for ${asset?.retiring_expert}: ${riskData.gaps.find((g) => g.id === gapId)?.question}`
+        (selectedGap
+          ? `Question for ${asset?.retiring_expert ?? "the expert"}: ${selectedGap.question}`
           : ""));
-    if (!msg) return;
+    if (!msg || bandSending) return;
+    setBandSending(true);
     try {
-      await api<any>("/api/band/message", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: msg }),
-      });
-      setBandMsg("");
-      const b = await api<{ messages: any[] }>("/api/band/log");
-      setBandLog(b.messages.reverse());
+      await postBand(msg);
+      if (!text) setBandMsg("");
+      const b = await getBandLog();
+      setBandLog([...b.messages].reverse());
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBandSending(false);
     }
   }
 
   async function runEvalNow() {
     setEvalBusy(true);
+    setErr("");
     try {
-      const d = await api<EvalData>("/api/eval?run=true");
-      setEvalData(d);
+      setEvalData(await runEval());
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setEvalBusy(false);
     }
   }
 
-  const rl = risk ? riskLabel(risk.score) : null;
-  const selectedGap = riskData?.gaps.find((g) => g.id === gapId);
+  function onTabKey(e: React.KeyboardEvent, idx: number) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const next = TABS[(idx + (e.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length];
+    setTab(next.id);
+    tabRefs.current[next.id]?.focus();
+  }
+
+  function goToRisk() {
+    setTab("risk");
+  }
+
+  const tone = risk ? riskTone(risk.score) : null;
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <div className="logo">V</div>
-          <div>
-            <div className="brand-name">VETERAN</div>
-            <div className="brand-sub">Your plant's memory never retires.</div>
+      <header className="masthead">
+        <div className="masthead-inner">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              V
+            </span>
+            <div className="brand-text">
+              <span className="brand-name">Veteran</span>
+              <span className="brand-tag">Your plant's memory never retires</span>
+            </div>
           </div>
-        </div>
-        <div className="status-row">
-          <span className={`badge ${health?.status.hindsight === "LIVE" ? "ok" : "warn"}`}>
-            Hindsight: {health?.status.hindsight ?? "…"}
-          </span>
-          <span className={`badge ${health?.status.llm === "GROQ" ? "ok" : ""}`}>LLM: {health?.status.llm ?? "…"}</span>
-          <span className="badge">Band: ready</span>
+          <div className="status-group" aria-label="System status">
+            <span className={`lamp ${health?.status.hindsight === "LIVE" ? "lamp-on" : "lamp-warn"}`}>
+              <i aria-hidden="true" />
+              Hindsight {health?.status.hindsight === "LIVE" ? "live" : "mirror"}
+            </span>
+            <span className="lamp">
+              <i aria-hidden="true" />
+              LLM {health?.status.llm === "GROQ" ? "Groq" : "local rules"}
+            </span>
+            <span className={`lamp ${health?.band_room_configured ? "lamp-on" : ""}`}>
+              <i aria-hidden="true" />
+              Band {health?.band_room_configured ? "room linked" : "log only"}
+            </span>
+          </div>
         </div>
       </header>
 
-      <section className="context-strip">
-        <div className="asset-picker">
+      <section className="machine-strip" aria-label="Machine context">
+        <div className="machine-switch" role="group" aria-label="Choose a machine">
           {assets.map((a) => {
-            const r = riskLabel(a.risk.score);
+            const t = riskTone(a.risk.score);
             return (
               <button
                 key={a.id}
-                className={`asset-btn ${a.id === assetId ? "active" : ""}`}
+                type="button"
+                className={`machine-btn ${a.id === assetId ? "is-active" : ""}`}
+                aria-pressed={a.id === assetId}
                 onClick={() => setAssetId(a.id)}
               >
-                <span className="asset-short">{a.short_name}</span>
-                <span className={`dot ${r.cls}`} />
-                <span className="mono asset-risk">{Math.round(a.risk.score)}%</span>
+                <span className={`led led-${t.tone}`} aria-hidden="true" />
+                <span className="machine-name">{a.short_name}</span>
+                <span className="machine-score">{Math.round(a.risk.score)}%</span>
               </button>
             );
           })}
         </div>
         {asset && (
-          <div className="context-info">
-            <span className="mono">{asset.site}</span>
-            <span className="sep">·</span>
-            <span>
-              Expert <b>{asset.retiring_expert}</b> retires in <b>{asset.retiring_in_days} days</b>
-            </span>
-            <span className="sep">·</span>
-            <span>
-              Downtime <b>{inr(asset.downtime_cost_per_hour)}/hr</b>
-            </span>
-          </div>
+          <dl className="machine-facts">
+            <div>
+              <dt>Plant</dt>
+              <dd>{asset.site}</dd>
+            </div>
+            <div>
+              <dt>Retiring expert</dt>
+              <dd>
+                {asset.retiring_expert} — {asset.retiring_in_days} days left
+              </dd>
+            </div>
+            <div>
+              <dt>Downtime</dt>
+              <dd>{inr(asset.downtime_cost_per_hour)}/hr</dd>
+            </div>
+          </dl>
         )}
       </section>
 
-      <Tabs tab={tab} setTab={setTab} evalOk={!!evalData} />
+      <div className="tabbar" role="tablist" aria-label="Sections">
+        {TABS.map((t, i) => (
+          <button
+            key={t.id}
+            ref={(el) => {
+              tabRefs.current[t.id] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            className={`tab ${tab === t.id ? "is-active" : ""}`}
+            onClick={() => setTab(t.id)}
+            onKeyDown={(e) => onTabKey(e, i)}
+          >
+            <Icon name={t.icon} size={17} />
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </div>
 
-      {err && <div className="error-banner">{err}</div>}
+      {err && (
+        <div className="error-banner" role="alert">
+          <Icon name="alert" size={18} />
+          <div>
+            <strong>{offline ? "Cannot reach the Veteran API." : "Something went wrong."}</strong>
+            <span>{err}</span>
+          </div>
+          <button type="button" className="btn btn-quiet" onClick={() => window.location.reload()}>
+            Reload
+          </button>
+        </div>
+      )}
 
-      {/* ---------------------------------------------------------------- ASK */}
+      {/* ------------------------------------------------------------- ASK */}
       {tab === "ask" && (
-        <main className="panel ask-panel">
-          <div className="ask-head">
+        <main className="view" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask">
+          <div className="view-head">
             <h1>Ask the Veteran</h1>
-            <p className="muted">
-              Grounded answers from {asset?.short_name}'s memory — every claim cites a technician and date.
+            <p>
+              Answers come from {asset?.short_name ?? "this machine"}'s own service history. Every claim points back
+              to the technician and the date it was confirmed.
             </p>
           </div>
 
-          <div className="ask-row">
+          <form
+            className="askbar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask();
+            }}
+          >
+            <label htmlFor="ask-input" className="sr-only">
+              Describe the problem on {asset?.short_name ?? "the machine"}
+            </label>
+            <span className="askbar-icon" aria-hidden="true">
+              <Icon name="search" size={19} />
+            </span>
             <input
-              className="ask-input"
-              placeholder={`Describe what's happening on ${asset?.short_name}…`}
+              id="ask-input"
+              ref={inputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && ask()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  ask();
+                }
+              }}
+              placeholder={`Describe what ${asset?.short_name ?? "the machine"} is doing wrong…`}
+              autoComplete="off"
             />
-            <button className="btn primary" onClick={() => ask()} disabled={asking || !query.trim()}>
-              {asking ? "Thinking…" : "Ask"}
+            <button type="submit" className="btn btn-primary" disabled={asking || !query.trim()}>
+              {asking ? "Consulting memory…" : "Ask"}
             </button>
-          </div>
-          <div className="chips-row">
+          </form>
+
+          <div className="prompt-row" aria-label="Example questions">
             {(SAMPLE_QUESTIONS[assetId] ?? []).map((q) => (
-              <button key={q} className="sample-chip" onClick={() => ask(q)}>
+              <button key={q} type="button" className="prompt-chip" onClick={() => ask(q)} disabled={asking}>
                 {q}
               </button>
             ))}
           </div>
 
+          {!diag && !asking && (
+            <section className="start-grid" aria-label="Suggested demo flow">
+              <article className="start-card">
+                <span className="start-step">1</span>
+                <h2>Ask a real question</h2>
+                <p>Start with the FL-3 startup jam. The answer cites Suresh and the three times he confirmed the fix.</p>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => ask("FL-3 filler keeps jamming at startup. What should I check first?")}
+                >
+                  Ask about the startup jam
+                </button>
+              </article>
+              <article className="start-card">
+                <span className="start-step">2</span>
+                <h2>Test its honesty</h2>
+                <p>Ask about a fault nobody ever recorded. It should abstain and log the gap for the retiring expert.</p>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => ask("FL-3 fill volume is drifting down across the shift. What offset?")}
+                >
+                  Ask an unrecorded fault
+                </button>
+              </article>
+              <article className="start-card">
+                <span className="start-step">3</span>
+                <h2>Fill the gap</h2>
+                <p>Open the Risk Radar, interview Suresh about the missing failure mode, and watch the risk score drop.</p>
+                <button type="button" className="btn btn-outline" onClick={goToRisk}>
+                  Open Risk Radar
+                </button>
+              </article>
+            </section>
+          )}
+
+          {asking && (
+            <div className="docket docket-loading" aria-live="polite">
+              <div className="loading-head">
+                <span className="spinner" aria-hidden="true" />
+                <span>Consulting {asset?.short_name} memory — recalling, grading evidence, scoring hypotheses…</span>
+              </div>
+              <div className="skeleton skeleton-lg" />
+              <div className="skeleton skeleton-md" />
+              <div className="skeleton skeleton-sm" />
+            </div>
+          )}
+
           {diag && (
-            <div className="result-grid">
-              <div className="card answer-card">
-                <div className="card-head">
-                  <span className="label">Diagnosis</span>
-                  <div className="card-head-right">
-                    <span className={`chip ${diag.abstained ? "chip-warn" : "chip-good"}`}>
-                      {diag.abstained ? "ABSTAINED" : "GROUNDED"}
+            <div className="result-layout">
+              <article className={`docket ${diag.abstained ? "docket-abstained" : ""}`}>
+                <header className="docket-head">
+                  <div className="docket-meta">
+                    <span className="docket-kicker">Service docket</span>
+                    <span className="docket-ref">
+                      {assetId.toUpperCase()} / {diag.memory_backend === "hindsight" ? "live Hindsight" : "local mirror"}
                     </span>
-                    <span className="chip chip-ghost">memory: {diag.memory_backend}</span>
-                    <span className="chip chip-ghost">llm: {diag.llm_backend}</span>
                   </div>
-                </div>
+                  <Stamp tone={diag.abstained ? "warn" : "good"}>{diag.abstained ? "Abstained" : "Grounded"}</Stamp>
+                </header>
+
                 {!diag.abstained && (
                   <div className="conf-row">
-                    <span className="label">Confidence</span>
-                    <ConfidenceBar value={diag.confidence} />
+                    <span className="conf-label">Confidence</span>
+                    <ConfidenceMeter value={diag.confidence} />
                   </div>
                 )}
-                <p className="answer-text">{diag.answer}</p>
 
-                {diag.next_question && (
-                  <div className="next-q">
-                    <div className="label">One question to narrow it down</div>
+                <p className="answer-text" aria-live="polite">
+                  {diag.answer}
+                </p>
+
+                {diag.next_question && !diag.abstained && (
+                  <div className="callout">
+                    <div className="callout-head">
+                      <Icon name="wrench" size={16} />
+                      <span>Ask on the floor to narrow it down</span>
+                    </div>
                     <p>{diag.next_question}</p>
-                    {diag.question_reason && <p className="muted small">{diag.question_reason}</p>}
+                    {diag.question_reason && <small>{diag.question_reason}</small>}
+                  </div>
+                )}
+
+                {diag.abstained && (
+                  <div className="callout callout-warn">
+                    <div className="callout-head">
+                      <Icon name="alert" size={16} />
+                      <span>Logged as an open question</span>
+                    </div>
+                    <p>This failure mode has no confirmed memory on {asset?.short_name}. It was filed for the Exit Interview.</p>
+                    <button type="button" className="btn btn-outline" onClick={goToRisk}>
+                      Ask Suresh in the Risk Radar <Icon name="arrow" size={16} />
+                    </button>
                   </div>
                 )}
 
                 {!diag.abstained && !outcome && (
-                  <div className="outcome-row">
-                    <span className="muted small">Did this fix work?</span>
-                    <button className="btn good" onClick={() => sendOutcome(true)}>
-                      ✓ That worked
+                  <div className="docket-actions">
+                    <span className="action-q">Did this fix work?</span>
+                    <button type="button" className="btn btn-confirm" onClick={() => sendOutcome(true)}>
+                      <Icon name="check" size={16} /> That worked
                     </button>
-                    <button className="btn ghost" onClick={() => sendOutcome(false)}>
-                      ✕ It failed
+                    <button type="button" className="btn btn-outline" onClick={() => sendOutcome(false)}>
+                      <Icon name="x" size={16} /> It failed
+                    </button>
+                    <button type="button" className="btn btn-quiet btn-right" onClick={copyAnswer}>
+                      <Icon name={copied ? "check" : "copy"} size={16} />
+                      {copied ? "Copied" : "Copy answer"}
                     </button>
                   </div>
                 )}
                 {outcome && (
-                  <div className={`outcome-done ${outcome.outcome === "confirmed_fix" ? "good" : "bad"}`}>
-                    <b>Memory updated:</b> {outcome.outcome.replace(/_/g, " ")} · proof count now{" "}
-                    <b>{outcome.proof_count}×</b> · handover risk now{" "}
-                    <b>{Math.round(outcome.risk.score)}%</b>
+                  <div className={`outcome-banner ${outcome.outcome === "confirmed_fix" ? "is-good" : "is-bad"}`}>
+                    <Icon name={outcome.outcome === "confirmed_fix" ? "check" : "x"} size={18} />
+                    <span>
+                      Memory updated — <strong>{humanClass(outcome.outcome)}</strong>. Proof count now{" "}
+                      <strong>{outcome.proof_count}×</strong>; handover risk now{" "}
+                      <strong>{Math.round(outcome.risk.score)}%</strong>.
+                    </span>
                   </div>
                 )}
-              </div>
+              </article>
 
-              <div className="card">
-                <div className="card-head">
-                  <span className="label">Differential hypotheses</span>
-                  <span className="muted small">Beta-calibrated priors</span>
-                </div>
-                {diag.hypotheses.map((h) => (
-                  <div key={h.failure_class} className="hyp">
-                    <div className="hyp-top">
-                      <span>{h.label}</span>
-                      <span className="mono">{pct(h.probability)}</span>
-                    </div>
-                    <div className="hyp-track">
-                      <div className="hyp-fill" style={{ width: `${Math.max(3, Math.round(h.probability * 100))}%` }} />
-                    </div>
-                    <div className="muted small">{h.rationale}</div>
+              <div className="side-stack">
+                <section className="card">
+                  <div className="card-head">
+                    <h2>Differential hypotheses</h2>
+                    <span className="card-note">Beta-calibrated priors</span>
                   </div>
-                ))}
-              </div>
-
-              <div className="card evidence-card">
-                <div className="card-head">
-                  <span className="label">Evidence ({diag.evidence.length})</span>
-                  <span className="muted small">from Hindsight memory</span>
-                </div>
-                {diag.evidence.length === 0 && <p className="muted">No supporting memories found.</p>}
-                {diag.evidence.map((e) => (
-                  <EvidenceCard key={e.id} e={e} />
-                ))}
-              </div>
-
-              <div className="card trace-card">
-                <div className="card-head">
-                  <span className="label">Reasoning trace</span>
-                  <span className="muted small">how the answer was reached</span>
-                </div>
-                <ol className="trace">
-                  {diag.trace.map((t, i) => (
-                    <li key={i}>{t}</li>
+                  {diag.hypotheses.map((h, idx) => (
+                    <div key={h.failure_class} className={`hyp ${idx === 0 ? "hyp-top" : ""}`}>
+                      <div className="hyp-row">
+                        <span className="hyp-label">{h.label}</span>
+                        <span className="hyp-pct">{pct(h.probability)}</span>
+                      </div>
+                      <div className="hyp-track" aria-hidden="true">
+                        <div className="hyp-fill" style={{ width: `${Math.max(2, Math.round(h.probability * 100))}%` }} />
+                      </div>
+                      <p className="hyp-why">{h.rationale}</p>
+                    </div>
                   ))}
-                </ol>
+                </section>
+
+                <section className="card">
+                  <div className="card-head">
+                    <h2>Reasoning trace</h2>
+                    <span className="card-note">how the answer was reached</span>
+                  </div>
+                  <ol className="trace-list">
+                    {diag.trace.map((t, i) => (
+                      <li key={i}>{t.replace(/^\d+\.\s*/, "")}</li>
+                    ))}
+                  </ol>
+                  <div className="backend-line">
+                    <span>Memory: {diag.memory_backend}</span>
+                    <span>LLM: {diag.llm_backend}</span>
+                  </div>
+                </section>
               </div>
+
+              <section className="card evidence-card">
+                <div className="card-head">
+                  <h2>Evidence ledger</h2>
+                  <span className="card-note">
+                    {diag.evidence.length} {diag.evidence.length === 1 ? "entry" : "entries"} recalled from{" "}
+                    {diag.memory_backend === "hindsight" ? "Hindsight Cloud" : "the local mirror"}
+                  </span>
+                </div>
+                {diag.evidence.length === 0 ? (
+                  <div className="empty-inline">
+                    <Icon name="shield" size={20} />
+                    <p>No supporting memories were found, so the agent did not answer. That gap is now on the interview list.</p>
+                  </div>
+                ) : (
+                  diag.evidence.map((ev, i) => <EvidenceEntry key={ev.id} ev={ev} index={i} />)
+                )}
+              </section>
             </div>
           )}
         </main>
@@ -589,86 +615,96 @@ export default function App() {
 
       {/* ------------------------------------------------------------- MEMORY */}
       {tab === "memory" && (
-        <main className="panel">
-          <div className="section-head">
-            <h1>Machine Memory — {asset?.short_name}</h1>
-            <p className="muted">
-              Consolidated beliefs (observations) with proof counts, quotes and superseded history. Living wiki,
-              rendered from memory.
+        <main className="view" id="panel-memory" role="tabpanel" aria-labelledby="tab-memory">
+          <div className="view-head">
+            <h1>Machine Memory</h1>
+            <p>
+              What {asset?.short_name ?? "this machine"} knows, consolidated into beliefs with proof counts. Old
+              advice is kept as history, never deleted.
             </p>
           </div>
-          {!memory && <p className="muted">Loading…</p>}
+          {!memory && <p className="muted">Loading memory…</p>}
           {memory && (
             <>
-              <div className="stat-row">
-                <div className="stat">
-                  <div className="stat-n">{memory.risk.observations_count}</div>
-                  <div className="stat-l">observations</div>
+              <div className="stat-grid">
+                <div className="stat-tile">
+                  <span className="stat-value">{memory.risk.observations_count}</span>
+                  <span className="stat-label">consolidated beliefs</span>
                 </div>
-                <div className="stat">
-                  <div className="stat-n">{memory.risk.docs_count}</div>
-                  <div className="stat-l">memory documents</div>
+                <div className="stat-tile">
+                  <span className="stat-value">{memory.risk.docs_count}</span>
+                  <span className="stat-label">service records</span>
                 </div>
-                <div className="stat">
-                  <div className="stat-n">{pct(memory.risk.single_tech_share)}</div>
-                  <div className="stat-l">knowledge held by {memory.risk.top_technician ?? "—"}</div>
+                <div className="stat-tile">
+                  <span className="stat-value">{pct(memory.risk.single_tech_share)}</span>
+                  <span className="stat-label">held by {memory.risk.top_technician ?? "—"}</span>
                 </div>
-                <div className="stat">
-                  <div className="stat-n">{Math.round(memory.risk.score)}%</div>
-                  <div className="stat-l">handover risk</div>
+                <div className="stat-tile stat-tile-ink">
+                  <span className="stat-value">{Math.round(memory.risk.score)}%</span>
+                  <span className="stat-label">handover risk</span>
                 </div>
               </div>
 
-              <h2>Observations</h2>
-              <div className="obs-grid">
+              <h2 className="section-title">Belief ledger</h2>
+              <div className="belief-grid">
                 {memory.observations.map((o) => (
-                  <div key={o.failure_class} className="card obs">
-                    <div className="card-head">
-                      <span className="obs-title">{o.short}</span>
-                      <span className="proof">proof {o.proof_count}×</span>
-                    </div>
-                    <div className="muted small">{o.label}</div>
-                    <p className="belief">{o.belief}</p>
-                    <div className="quote-list">
+                  <article key={o.failure_class} className="belief-card">
+                    <header className="belief-head">
+                      <div>
+                        <h3>{o.short}</h3>
+                        <span className="belief-full">{o.label}</span>
+                      </div>
+                      <span className="proof-stamp">×{o.proof_count} confirmed</span>
+                    </header>
+                    <p className="belief-text">{o.belief}</p>
+                    <div className="quote-block">
                       {o.quotes.map((q, i) => (
-                        <div key={i} className="quote">
-                          <span className="mono">{q.date}</span> · <b>{q.technician}</b> — {q.text}
+                        <div key={i} className="quote-line">
+                          <span className="quote-date">{q.date}</span>
+                          <span className="quote-tech">{q.technician}</span>
+                          <span>{q.text}</span>
                         </div>
                       ))}
                     </div>
                     {o.superseded.length > 0 && (
                       <details className="superseded">
-                        <summary>Superseded / old advice kept in history ({o.superseded.length})</summary>
+                        <summary>Superseded advice kept in history ({o.superseded.length})</summary>
                         {o.superseded.map((q, i) => (
-                          <div key={i} className="quote old">
-                            <span className="mono">{q.date}</span> · <b>{q.technician}</b> — {q.text}
+                          <div key={i} className="quote-line quote-old">
+                            <span className="quote-date">{q.date}</span>
+                            <span className="quote-tech">{q.technician}</span>
+                            <span>{q.text}</span>
                           </div>
                         ))}
                       </details>
                     )}
-                    <div className="muted small">
-                      first seen {o.first_seen} · last confirmed {o.last_confirmed} ·{" "}
-                      {o.technicians.join(", ")}
-                    </div>
-                  </div>
+                    <footer className="belief-foot">
+                      <span>First seen {o.first_seen}</span>
+                      <span>Last confirmed {o.last_confirmed}</span>
+                      <span>{o.technicians.join(" · ")}</span>
+                    </footer>
+                  </article>
                 ))}
               </div>
 
-              <h2>Memory documents ({memory.documents.length})</h2>
-              <div className="doc-list">
-                {memory.documents.map((d) => (
-                  <div key={d.doc_id} className="doc-row">
-                    <div className="doc-meta mono">
-                      {d.date?.slice(0, 10)} · {d.technician} · {d.context}
+              <h2 className="section-title">Service records · {memory.documents.length}</h2>
+              <div className="record-list">
+                {memory.documents.map((d) => {
+                  const good = d.outcome?.includes("confirmed") || d.outcome === "verified_fact";
+                  return (
+                    <div key={d.doc_id} className="record-row">
+                      <div className="record-meta">
+                        <span className="record-date">{d.date?.slice(0, 10)}</span>
+                        <span>{d.technician}</span>
+                        <span className="record-context">{d.context.replace(/_/g, " ")}</span>
+                      </div>
+                      <div className="record-body">
+                        <Stamp tone={good ? "good" : "warn"}>{(d.outcome || "unknown").replace(/_/g, " ")}</Stamp>
+                        <p>{d.summary}</p>
+                      </div>
                     </div>
-                    <div className="doc-body">
-                      <span className={`chip ${d.outcome?.includes("confirmed") || d.outcome === "verified_fact" ? "chip-good" : "chip-warn"}`}>
-                        {d.outcome}
-                      </span>{" "}
-                      {d.summary}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </>
           )}
@@ -677,282 +713,325 @@ export default function App() {
 
       {/* --------------------------------------------------------------- RISK */}
       {tab === "risk" && (
-        <main className="panel">
-          <div className="section-head">
-            <h1>Knowledge Risk Radar — {asset?.short_name}</h1>
-            <p className="muted">
-              What happens if {asset?.retiring_expert} leaves tomorrow? Turn invisible knowledge concentration into a
-              number.
+        <main className="view" id="panel-risk" role="tabpanel" aria-labelledby="tab-risk">
+          <div className="view-head">
+            <h1>Knowledge Risk Radar</h1>
+            <p>
+              What leaves when {asset?.retiring_expert ?? "the expert"} does — measured as dependency, coverage,
+              staleness and rupee exposure.
             </p>
           </div>
+
           {risk && (
             <div className="risk-layout">
-              <div className="card gauge-card">
-                <div className="gauge-top">
-                  <div>
-                    <div className="label">Handover risk</div>
-                    <div className="gauge-score">{Math.round(risk.score)}%</div>
-                    <span className={`badge ${rl?.cls === "bad" ? "danger" : rl?.cls === "warn" ? "warn" : "ok"}`}>
-                      {rl?.label}
-                    </span>
-                  </div>
-                  <div className="gauge-side">
-                    <div className="stat">
-                      <div className="stat-n">{inr(risk.exposure_per_hour)}/hr</div>
-                      <div className="stat-l">downtime exposure</div>
+              <section className="risk-panel">
+                <RiskGauge score={risk.score} />
+                <div className="risk-panel-body">
+                  <Stamp tone={tone?.tone ?? "muted"}>{tone?.label ?? "—"}</Stamp>
+                  <dl className="risk-kpis">
+                    <div>
+                      <dt>Exposure</dt>
+                      <dd>{inr(risk.exposure_per_hour)}/hr</dd>
                     </div>
-                    <div className="stat">
-                      <div className="stat-n">{pct(risk.single_tech_share)}</div>
-                      <div className="stat-l">held by {risk.top_technician ?? "—"}</div>
+                    <div>
+                      <dt>Single-source</dt>
+                      <dd>{pct(risk.single_tech_share)}</dd>
                     </div>
-                  </div>
+                    <div>
+                      <dt>Retiring</dt>
+                      <dd>{asset?.retiring_expert} · {asset?.retiring_in_days}d</dd>
+                    </div>
+                  </dl>
+                  <ul className="risk-facts">
+                    <li>
+                      <span>Missing failure modes</span>
+                      <strong>
+                        {risk.missing_classes.length
+                          ? risk.missing_classes.map(humanClass).join(", ")
+                          : "none"}
+                      </strong>
+                    </li>
+                    <li>
+                      <span>Thin — one confirmation only</span>
+                      <strong>
+                        {risk.thin_classes.length ? risk.thin_classes.map(humanClass).join(", ") : "none"}
+                      </strong>
+                    </li>
+                    <li>
+                      <span>Memory coverage</span>
+                      <strong>
+                        {asset ? asset.critical_classes.length - risk.missing_classes.length : "—"} of{" "}
+                        {asset?.critical_classes.length ?? "—"} critical modes
+                      </strong>
+                    </li>
+                  </ul>
+                  <p className="risk-formula">
+                    risk = 0.55 dependency + 0.25 coverage gap + 0.10 staleness + 0.10 missing
+                  </p>
                 </div>
-                <div className="gauge-track">
-                  <div className="gauge-fill" style={{ width: `${Math.max(3, risk.score)}%` }} />
-                </div>
-                <div className="risk-facts">
-                  <div>
-                    <span className="muted">Missing failure modes</span>
-                    <b>{risk.missing_classes.length} — {risk.missing_classes.join(", ").replace(/_/g, " ") || "none"}</b>
-                  </div>
-                  <div>
-                    <span className="muted">Thin (only 1 confirmation)</span>
-                    <b>{risk.thin_classes.length} — {risk.thin_classes.join(", ").replace(/_/g, " ") || "none"}</b>
-                  </div>
-                  <div>
-                    <span className="muted">Retiring expert</span>
-                    <b>{asset?.retiring_expert} · {asset?.retiring_in_days} days left</b>
-                  </div>
-                </div>
-              </div>
+              </section>
 
-              <div className="card interview-card">
+              <section className="card interview-card">
                 <div className="card-head">
-                  <span className="label">Proactive Exit Interview</span>
-                  <span className="muted small">fill the gaps before they walk out</span>
+                  <h2>Proactive Exit Interview</h2>
+                  <span className="card-note">close the gaps before they walk out</span>
                 </div>
-                {!riskData && <p className="muted">Loading gaps…</p>}
+                {!riskData && <p className="muted">Loading open questions…</p>}
                 {riskData && riskData.gaps.length === 0 && (
-                  <p className="muted">No open gaps — this machine's memory is complete.</p>
+                  <div className="empty-inline">
+                    <Icon name="shield" size={20} />
+                    <p>No open gaps. Every critical failure mode on this machine has been recorded and confirmed.</p>
+                  </div>
                 )}
                 {riskData && riskData.gaps.length > 0 && (
                   <>
-                    <div className="gap-list">
+                    <div className="gap-list" role="radiogroup" aria-label="Open knowledge gaps">
                       {riskData.gaps.map((g) => (
                         <button
                           key={g.id}
-                          className={`gap ${g.id === gapId ? "active" : ""}`}
+                          type="button"
+                          role="radio"
+                          aria-checked={g.id === gapId}
+                          className={`gap-btn ${g.id === gapId ? "is-active" : ""}`}
                           onClick={() => {
                             setGapId(g.id);
                             setAnswerText("");
                             setInterviewResult(null);
                           }}
                         >
-                          <span className={`chip ${g.kind === "missing" ? "chip-bad" : "chip-warn"}`}>
-                            {g.kind}
-                          </span>{" "}
-                          {g.question}
+                          <Stamp tone={g.kind === "missing" ? "bad" : "warn"}>{g.kind}</Stamp>
+                          <span>{g.question}</span>
                         </button>
                       ))}
                     </div>
                     {selectedGap && (
-                      <>
-                        <div className="interview-q">
-                          <div className="label">Ask {asset?.retiring_expert}</div>
-                          <p>{selectedGap.question}</p>
-                        </div>
+                      <div className="interview-form">
+                        <label htmlFor="expert-answer" className="field-label">
+                          {asset?.retiring_expert ?? "Expert"}'s answer — {humanClass(selectedGap.failure_class)}
+                        </label>
                         <textarea
-                          className="answer-input"
+                          id="expert-answer"
                           rows={4}
-                          placeholder={`Type ${asset?.retiring_expert}'s answer as they would explain it on the floor…`}
                           value={answerText}
                           onChange={(e) => setAnswerText(e.target.value)}
+                          placeholder="Type the answer the way the expert would explain it on the floor…"
                         />
                         <div className="btn-row">
                           <button
-                            className="btn primary"
+                            type="button"
+                            className="btn btn-primary"
                             onClick={submitInterview}
                             disabled={interviewBusy || !answerText.trim()}
                           >
                             {interviewBusy ? "Saving to memory…" : "Save answer to memory"}
                           </button>
-                          <button className="btn ghost" onClick={() => postToBand()}>
-                            Send question to Band room
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            onClick={() => sendToBand()}
+                            disabled={bandSending}
+                          >
+                            <Icon name="send" size={16} /> {bandSending ? "Posting…" : "Send question to Band"}
                           </button>
                         </div>
-                      </>
+                      </div>
                     )}
                   </>
                 )}
                 {interviewResult && (
-                  <div className="interview-result">
-                    <div className="label">Memory updated ({interviewResult.backend})</div>
-                    <div className="risk-drop">
-                      <span>{Math.round(interviewResult.before.score)}%</span>
-                      <span className="arrow">→</span>
-                      <span className="good-text">{Math.round(interviewResult.after.score)}%</span>
-                      <span className="muted small">
-                        {" "}
-                        ({interviewResult.delta > 0 ? "+" : ""}
-                        {interviewResult.delta} pts)
+                  <div className="risk-drop" role="status">
+                    <span className="risk-drop-label">Handover risk after this answer</span>
+                    <div className="risk-drop-numbers">
+                      <span className="drop-before">{Math.round(interviewResult.before.score)}%</span>
+                      <Icon name="arrow" size={26} />
+                      <span className="drop-after">{Math.round(interviewResult.after.score)}%</span>
+                      <span className="drop-delta">
+                        {interviewResult.delta > 0 ? "+" : ""}
+                        {interviewResult.delta} pts
                       </span>
                     </div>
-                    <p className="muted small">
-                      The answer is now a verified memory. Coverage improved and the risk score dropped live.
+                    <p>
+                      The answer is retained as verified memory ({interviewResult.backend}). Re-ask the question in
+                      Ask the Veteran — it now answers with a citation.
                     </p>
                   </div>
                 )}
-              </div>
+              </section>
             </div>
           )}
 
-          <div className="card band-card">
+          <section className="card band-card">
             <div className="card-head">
-              <span className="label">Band AI — handover room</span>
-              <span className="muted small">
-                {health?.band_room_configured ? "room connected" : "local log (set BAND_CHAT_ID to post into a room)"}
+              <h2>Band handover room</h2>
+              <span className="card-note">
+                {health?.band_room_configured ? "room linked — messages post live" : "local log — set BAND_CHAT_ID to post live"}
               </span>
             </div>
-            <div className="band-row">
+            <form
+              className="band-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendToBand();
+              }}
+            >
+              <label htmlFor="band-msg" className="sr-only">
+                Post a handover brief or question to Band
+              </label>
               <input
-                className="ask-input"
-                placeholder="Post a handover brief or question to Band…"
+                id="band-msg"
                 value={bandMsg}
                 onChange={(e) => setBandMsg(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && postToBand()}
+                placeholder="Post a handover brief or question to the room…"
               />
-              <button className="btn ghost" onClick={() => postToBand()} disabled={!bandMsg.trim()}>
-                Post
+              <button type="submit" className="btn btn-outline" disabled={!bandMsg.trim() || bandSending}>
+                <Icon name="send" size={16} /> Post
               </button>
-            </div>
+            </form>
             {bandLog.length > 0 && (
-              <div className="band-log">
-                {bandLog.map((m, i) => (
-                  <div key={i} className="band-msg">
-                    <span className="mono">{m.ts.slice(11, 19)}</span> · {m.text}
-                  </div>
+              <ul className="band-log">
+                {bandLog.slice(0, 8).map((m, i) => (
+                  <li key={i}>
+                    <span className="band-time">{m.ts.slice(11, 19)}</span>
+                    <span className={`band-status ${m.sent ? "is-sent" : ""}`}>{m.sent ? "sent" : "logged"}</span>
+                    <span>{m.text}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-          </div>
+          </section>
 
-          <div className="card">
+          <section className="card fleet-card">
             <div className="card-head">
-              <span className="label">All assets</span>
-              <span className="muted small">live from the memory read model</span>
+              <h2>Fleet overview</h2>
+              <span className="card-note">select a machine to switch context</span>
             </div>
-            <div className="asset-table">
-              <div className="at-row at-head">
-                <span>Machine</span>
-                <span>Risk</span>
-                <span>Single-source</span>
-                <span>Missing modes</span>
-                <span>Exposure</span>
+            <div className="fleet-table" role="table" aria-label="All machines">
+              <div className="fleet-row fleet-head" role="row">
+                <span role="columnheader">Machine</span>
+                <span role="columnheader">Risk</span>
+                <span role="columnheader">Single-source</span>
+                <span role="columnheader">Missing modes</span>
+                <span role="columnheader">Exposure</span>
               </div>
               {assets.map((a) => {
-                const r = riskLabel(a.risk.score);
+                const t = riskTone(a.risk.score);
                 return (
-                  <div
+                  <button
                     key={a.id}
-                    className={`at-row ${a.id === assetId ? "active" : ""}`}
+                    type="button"
+                    role="row"
+                    className={`fleet-row fleet-click ${a.id === assetId ? "is-active" : ""}`}
                     onClick={() => setAssetId(a.id)}
                   >
-                    <span>{a.short_name}</span>
-                    <span className={`mono ${r.cls}-text`}>{Math.round(a.risk.score)}%</span>
-                    <span className="mono">{pct(a.risk.single_tech_share)}</span>
-                    <span className="mono">{a.risk.missing_classes.length}</span>
-                    <span className="mono">{inr(a.risk.exposure_per_hour)}/hr</span>
-                  </div>
+                    <span role="cell">{a.short_name}</span>
+                    <span role="cell" className={`tone-${t.tone}`}>
+                      {Math.round(a.risk.score)}%
+                    </span>
+                    <span role="cell">{pct(a.risk.single_tech_share)}</span>
+                    <span role="cell">{a.risk.missing_classes.length}</span>
+                    <span role="cell">{inr(a.risk.exposure_per_hour)}/hr</span>
+                  </button>
                 );
               })}
             </div>
-          </div>
+          </section>
         </main>
       )}
 
       {/* --------------------------------------------------------------- EVAL */}
       {tab === "eval" && (
-        <main className="panel">
-          <div className="section-head">
-            <h1>Evaluation — does memory actually matter?</h1>
-            <p className="muted">
-              20-question golden set across 3 machines: direct recall, multi-hop, temporal and abstention
-              (unknown-fault) cases.
+        <main className="view" id="panel-eval" role="tabpanel" aria-labelledby="tab-eval">
+          <div className="view-head">
+            <h1>Evaluation</h1>
+            <p>
+              A 20-question golden set across three machines: direct recall, multi-hop, temporal and unknown-fault
+              abstention cases.
             </p>
           </div>
           <div className="btn-row">
-            <button className="btn primary" onClick={runEvalNow} disabled={evalBusy}>
-              {evalBusy ? "Running…" : "Run evaluation"}
+            <button type="button" className="btn btn-primary" onClick={runEvalNow} disabled={evalBusy}>
+              <Icon name="refresh" size={16} /> {evalBusy ? "Running the set…" : "Run evaluation"}
             </button>
           </div>
           {evalData && (
             <>
-              <div className="stat-row">
-                <div className="stat">
-                  <div className="stat-n">{evalData.passed}/{evalData.total}</div>
-                  <div className="stat-l">passed ({pct(evalData.accuracy)})</div>
+              <div className="stat-grid">
+                <div className="stat-tile">
+                  <span className="stat-value">
+                    {evalData.passed}/{evalData.total}
+                  </span>
+                  <span className="stat-label">questions passed</span>
                 </div>
-                <div className="stat">
-                  <div className="stat-n">
+                <div className="stat-tile">
+                  <span className="stat-value">
                     {evalData.answerable_passed}/{evalData.answerable_total}
-                  </div>
-                  <div className="stat-l">answerable accuracy</div>
+                  </span>
+                  <span className="stat-label">grounded answers</span>
                 </div>
-                <div className="stat">
-                  <div className="stat-n">
+                <div className="stat-tile">
+                  <span className="stat-value">
                     {evalData.abstention_correct}/{evalData.abstention_total}
-                  </div>
-                  <div className="stat-l">correct abstentions</div>
+                  </span>
+                  <span className="stat-label">correct abstentions</span>
                 </div>
-                <div className="stat">
-                  <div className="stat-n">{pct(evalData.citation_coverage)}</div>
-                  <div className="stat-l">citation coverage</div>
+                <div className="stat-tile">
+                  <span className="stat-value">{pct(evalData.citation_coverage)}</span>
+                  <span className="stat-label">citation coverage</span>
                 </div>
-                <div className="stat">
-                  <div className="stat-n">{pct(evalData.mean_confidence)}</div>
-                  <div className="stat-l">mean confidence</div>
+                <div className="stat-tile">
+                  <span className="stat-value">{pct(evalData.mean_confidence)}</span>
+                  <span className="stat-label">mean confidence</span>
                 </div>
               </div>
-              <div className="card">
+              <section className="card">
                 <div className="card-head">
-                  <span className="label">Per-question results</span>
-                  <span className="muted small">backend: {evalData.memory_backend}</span>
+                  <h2>Per-question results</h2>
+                  <span className="card-note">memory backend: {evalData.memory_backend}</span>
                 </div>
-                <div className="eval-table">
-                  <div className="eval-row eval-head">
-                    <span>ID</span>
-                    <span>Category</span>
-                    <span>Result</span>
-                    <span>Abstain</span>
-                    <span>Top hypothesis</span>
-                    <span>Conf.</span>
-                    <span>Cites</span>
-                  </div>
-                  {evalData.rows.map((r) => (
-                    <div key={r.id} className="eval-row">
-                      <span className="mono">{r.id}</span>
-                      <span>{r.category}</span>
-                      <span className={r.passed ? "good-text" : "bad-text"}>{r.passed ? "PASS" : "FAIL"}</span>
-                      <span>{r.abstained ? "yes" : "no"}</span>
-                      <span className="mono">{(r.top_hypothesis ?? "—").replace(/_/g, " ")}</span>
-                      <span className="mono">{pct(r.confidence)}</span>
-                      <span className="mono">{r.citations}</span>
-                    </div>
-                  ))}
+                <div className="eval-scroll">
+                  <table className="eval-table">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Category</th>
+                        <th>Result</th>
+                        <th>Abstain</th>
+                        <th>Top hypothesis</th>
+                        <th>Confidence</th>
+                        <th>Citations</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {evalData.rows.map((r) => (
+                        <tr key={r.id}>
+                          <td className="mono">{r.id}</td>
+                          <td>{r.category}</td>
+                          <td>
+                            <Stamp tone={r.passed ? "good" : "bad"}>{r.passed ? "Pass" : "Fail"}</Stamp>
+                          </td>
+                          <td>{r.abstained ? "yes" : "no"}</td>
+                          <td>{humanClass(r.top_hypothesis)}</td>
+                          <td className="mono">{pct(r.confidence)}</td>
+                          <td className="mono">{r.citations}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-              <p className="muted small">
-                Method: every answerable question must retrieve the right failure class, contain the required
-                grounded facts and cite memory; every unknown-fault question must abstain instead of guessing.
+              </section>
+              <p className="fine-print">
+                Method: every answerable question must retrieve the right failure class, contain the required grounded
+                facts and cite memory; every unknown-fault question must abstain instead of guessing. The set is curated
+                for this corpus and is not a public benchmark.
               </p>
             </>
           )}
         </main>
       )}
 
-      <footer className="footer">
-        <span>VETERAN · memory-first maintenance copilot</span>
-        <span className="muted">Hindsight memory · FastAPI · React</span>
+      <footer className="site-footer">
+        <span>Veteran — memory-first maintenance copilot</span>
+        <span>Hindsight Cloud · FastAPI · React · Band</span>
       </footer>
     </div>
   );

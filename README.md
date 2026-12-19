@@ -114,13 +114,21 @@ Gaps are the failure classes with zero confirmations (`missing`) or only one (`t
 
 ## Screenshots
 
-| Ask the Veteran | Risk Radar & Exit Interview |
+| Home — Ask the Veteran | Cited answer (service docket) |
 |---|---|
-| ![Ask the Veteran](docs/screenshots/02-answer.png) | ![Risk Radar](docs/screenshots/03-risk.png) |
+| ![Home](docs/screenshots/01-home.png) | ![Ask the Veteran](docs/screenshots/02-answer.png) |
 
-| Machine Memory | Home |
+| Knowledge Risk Radar + Exit Interview | Machine Memory |
 |---|---|
-| ![Machine Memory](docs/screenshots/04-memory.png) | ![Home](docs/screenshots/01-home.png) |
+| ![Risk Radar](docs/screenshots/03-risk.png) | ![Machine Memory](docs/screenshots/04-memory.png) |
+
+| Evaluation | Mobile |
+|---|---|
+| ![Evaluation](docs/screenshots/05-eval.png) | ![Mobile](docs/screenshots/06-mobile.png) |
+
+### Design system
+
+The UI follows the **service docket** concept: warm steel-paper canvas with a light blueprint grid, a dark machined-steel nameplate masthead, rules and stamps instead of rounded SaaS cards, IBM Plex Sans for UI and IBM Plex Mono only for machine data. Full tokens, components, motion and accessibility notes live in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) (and the generated `design-system/veteran/MASTER.md`).
 
 ## Evaluation
 
