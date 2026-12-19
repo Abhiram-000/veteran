@@ -1,0 +1,11 @@
+.venv
+.env
+frontend/node_modules
+frontend/dist
+.git
+__pycache__
+*.pyc
+data/local_memories.json
+data/ledger.json
+data/band_log.jsonl
+streamlit_app.py

@@ -1,0 +1,316 @@
+{
+  "total": 20,
+  "passed": 20,
+  "accuracy": 1.0,
+  "answerable_passed": 16,
+  "answerable_total": 16,
+  "answerable_accuracy": 1.0,
+  "abstention_correct": 4,
+  "abstention_total": 4,
+  "abstention_accuracy": 1.0,
+  "citation_coverage": 1.0,
+  "mean_confidence": 0.8,
+  "memory_backend": "LOCAL MIRROR",
+  "rows": [
+    {
+      "id": "fl3-01",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "sensor_drift"
+      ],
+      "top_hypothesis": "sensor_drift",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Startup jam again: star-wheel sensor gap was 2.5 mm. Adjusted to 1.2 mm. Do NOT reset the PLC first \u2014 it wipes the fault log. Always lockout/tagout before opening the guard. Same star-wheel sensor gap drift after a chang"
+    },
+    {
+      "id": "fl3-02",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "sensor_drift"
+      ],
+      "top_hypothesis": "sensor_drift",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Startup jam again: star-wheel sensor gap was 2.5 mm. Adjusted to 1.2 mm. Do NOT reset the PLC first \u2014 it wipes the fault log. Always lockout/tagout before opening the guard. Same star-wheel sensor gap drift after a chang"
+    },
+    {
+      "id": "fl3-03",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.87,
+      "expected_classes": [
+        "clogging"
+      ],
+      "top_hypothesis": "clogging",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Nozzles crystallized from high-sugar syrup after the changeover. Warm-water flush and clean the nozzles; do not poke them with wire."
+    },
+    {
+      "id": "fl3-04",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.87,
+      "expected_classes": [
+        "mechanical_wear"
+      ],
+      "top_hypothesis": "mechanical_wear",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Clutch slipping on heavy bottles: replaced the clutch spring (old one was worn). Grinding noise stopped."
+    },
+    {
+      "id": "fl3-05",
+      "category": "abstain",
+      "answerable": false,
+      "passed": true,
+      "abstained": true,
+      "confidence": 0.25,
+      "expected_classes": [
+        "calibration_drift"
+      ],
+      "top_hypothesis": "calibration_drift",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "I don't know \u2014 this isn't in FL-3 Filler's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
+    },
+    {
+      "id": "fl3-06",
+      "category": "multihop",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "sensor_drift"
+      ],
+      "top_hypothesis": "sensor_drift",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Suresh fixed this 4 times (2026-11-14, 2026-06-03, 2026-02-11, 2024-12-05). Startup jam again: star-wheel sensor gap was 2.5 mm. Adjusted to 1.2 mm. Do NOT reset the PLC first \u2014 it wipes the fault log. Always lockout/tag"
+    },
+    {
+      "id": "fl3-07",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "sensor_drift"
+      ],
+      "top_hypothesis": "sensor_drift",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Startup jam again: star-wheel sensor gap was 2.5 mm. Adjusted to 1.2 mm. Do NOT reset the PLC first \u2014 it wipes the fault log. Always lockout/tagout before opening the guard. Same star-wheel sensor gap drift after a chang"
+    },
+    {
+      "id": "fl3-08",
+      "category": "abstain",
+      "answerable": false,
+      "passed": true,
+      "abstained": true,
+      "confidence": 0.25,
+      "expected_classes": [
+        "electrical_fault"
+      ],
+      "top_hypothesis": "electrical_fault",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "I don't know \u2014 this isn't in FL-3 Filler's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
+    },
+    {
+      "id": "im4-01",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "heater_band_failure"
+      ],
+      "top_hypothesis": "heater_band_failure",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Zone 3 heater band failed (open circuit). Replaced band; always check the thermocouple and the SSR before blaming the band. Zone 2 was cold: heater band resistance was open (infinity). Replaced the heater band and checke"
+    },
+    {
+      "id": "im4-02",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "hydraulic_leak"
+      ],
+      "top_hypothesis": "hydraulic_leak",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Hydraulic pressure dropped during clamp hold: leaking hose fitting at the clamp cylinder. Replaced the O-ring seal and tightened the fitting. Pressure drop on IM-4 clamp: return line fitting was loose. Tightened the fitt"
+    },
+    {
+      "id": "im4-03",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.87,
+      "expected_classes": [
+        "mold_clamp_alignment"
+      ],
+      "top_hypothesis": "mold_clamp_alignment",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "After the mold change IM-4 had a step at the parting line: reset the clamping plate sequence using the alignment pin before tightening the bolts."
+    },
+    {
+      "id": "im4-04",
+      "category": "multihop",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "hydraulic_leak"
+      ],
+      "top_hypothesis": "hydraulic_leak",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Hydraulic pressure dropped during clamp hold: leaking hose fitting at the clamp cylinder. Replaced the O-ring seal and tightened the fitting. Pressure drop on IM-4 clamp: return line fitting was loose. Tightened the fitt"
+    },
+    {
+      "id": "im4-05",
+      "category": "abstain",
+      "answerable": false,
+      "passed": true,
+      "abstained": true,
+      "confidence": 0.029,
+      "expected_classes": [
+        "sensor_drift"
+      ],
+      "top_hypothesis": "sensor_drift",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "I don't know \u2014 this isn't in IM-4 Molder's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
+    },
+    {
+      "id": "im4-06",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "heater_band_failure"
+      ],
+      "top_hypothesis": "heater_band_failure",
+      "must_include_ok": true,
+      "citations": 6,
+      "answer": "Zone 3 heater band failed (open circuit). Replaced band; always check the thermocouple and the SSR before blaming the band. Zone 2 was cold: heater band resistance was open (infinity). Replaced the heater band and checke"
+    },
+    {
+      "id": "ac2-01",
+      "category": "temporal",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "condenser_fouling"
+      ],
+      "top_hypothesis": "condenser_fouling",
+      "must_include_ok": true,
+      "citations": 5,
+      "answer": "Last summer AC-2 overheated again on a hot afternoon: condenser fouling. Cleaning the condenser coils fixed it. AC-2 overheated in summer: condenser coils were choked with dust. Cleaned the condenser coils; temperature b"
+    },
+    {
+      "id": "ac2-02",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.851,
+      "expected_classes": [
+        "belt_wear"
+      ],
+      "top_hypothesis": "belt_wear",
+      "must_include_ok": true,
+      "citations": 5,
+      "answer": "AC-2 pressure low and belt squealing: drive belt glazed and slipping. Replaced the belt and tensioned it."
+    },
+    {
+      "id": "ac2-03",
+      "category": "direct",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "oil_leak"
+      ],
+      "top_hypothesis": "oil_leak",
+      "must_include_ok": true,
+      "citations": 5,
+      "answer": "Small oil leak near the drain valve on AC-2: tightened the drain fitting. Checked the oil level after. AC-2 shut down hot after a long run because the oil level was low (slow leak at the drain valve). Topped up oil and t"
+    },
+    {
+      "id": "ac2-04",
+      "category": "multihop",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.974,
+      "expected_classes": [
+        "oil_leak"
+      ],
+      "top_hypothesis": "oil_leak",
+      "must_include_ok": true,
+      "citations": 5,
+      "answer": "Small oil leak near the drain valve on AC-2: tightened the drain fitting. Checked the oil level after. AC-2 shut down hot after a long run because the oil level was low (slow leak at the drain valve). Topped up oil and t"
+    },
+    {
+      "id": "ac2-05",
+      "category": "abstain",
+      "answerable": false,
+      "passed": true,
+      "abstained": true,
+      "confidence": 0.25,
+      "expected_classes": [
+        "electrical_fault"
+      ],
+      "top_hypothesis": "electrical_fault",
+      "must_include_ok": true,
+      "citations": 5,
+      "answer": "I don't know \u2014 this isn't in AC-2 Compressor's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
+    },
+    {
+      "id": "ac2-06",
+      "category": "temporal",
+      "answerable": true,
+      "passed": true,
+      "abstained": false,
+      "confidence": 0.98,
+      "expected_classes": [
+        "condenser_fouling"
+      ],
+      "top_hypothesis": "condenser_fouling",
+      "must_include_ok": true,
+      "citations": 5,
+      "answer": "Last summer AC-2 overheated again on a hot afternoon: condenser fouling. Cleaning the condenser coils fixed it. AC-2 overheated in summer: condenser coils were choked with dust. Cleaned the condenser coils; temperature b"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.streamlit/
+*.log
+
+# runtime state (seed + config files are tracked)
+data/local_memories.json
+data/ledger.json
+data/band_log.jsonl
+data/pages_cache.json
+frontend/node_modules/
+frontend/dist/
+streamlit_app.log
+# keep eval output for the judge page
+!results/eval.json

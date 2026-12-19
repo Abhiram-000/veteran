@@ -1,0 +1,81 @@
+{
+  "failure_classes": {
+    "sensor_drift": {
+      "label": "Star-wheel sensor gap drift",
+      "short": "Sensor drift",
+      "keywords": ["jam", "jams", "jamming", "startup", "star-wheel", "star wheel", "sensor", "gap", "stuck", "bottles stop"],
+      "question": "Does the jam happen right after a changeover or startup, with the belt running but bottles stopping at the star-wheel?",
+      "p_yes_by_class": {"yes": 0.85, "related": 0.25}
+    },
+    "mechanical_wear": {
+      "label": "Mechanical wear (clutch / belt / bearing)",
+      "short": "Mechanical wear",
+      "keywords": ["noise", "grinding", "clutch", "belt", "bearing", "slip", "worn", "vibration"],
+      "question": "Is there a grinding noise or slipping that continues even when the machine runs empty?",
+      "p_yes_by_class": {"yes": 0.7, "related": 0.3}
+    },
+    "clogging": {
+      "label": "Nozzle / syrup line clogging",
+      "short": "Clogging",
+      "keywords": ["clog", "clogged", "nozzle", "syrup", "crystal", "crystallized", "partial fill", "nozzle blocked"],
+      "question": "Did the last shift use a changeover to a high-sugar syrup or was the machine idle overnight?",
+      "p_yes_by_class": {"yes": 0.85, "related": 0.2}
+    },
+    "calibration_drift": {
+      "label": "Fill-volume calibration drift",
+      "short": "Calibration drift",
+      "keywords": ["fill volume", "underfill", "overfill", "dose", "calibration", "load cell", "offset", "filling wrong amount"],
+      "question": "Is the fill volume drifting gradually across the shift, or only after a nozzle change?",
+      "p_yes_by_class": {"yes": 0.8, "related": 0.2}
+    },
+    "heater_band_failure": {
+      "label": "Heater band failure",
+      "short": "Heater band",
+      "keywords": ["not heating", "heater", "heater band", "temperature", "cold", "zone 2", "zone 3", "band"],
+      "question": "When you measure the heater band terminals, is the resistance open (infinity) rather than about 40 ohms?",
+      "p_yes_by_class": {"yes": 0.88, "related": 0.2}
+    },
+    "hydraulic_leak": {
+      "label": "Hydraulic leak / pressure loss",
+      "short": "Hydraulic leak",
+      "keywords": ["hydraulic", "pressure drop", "pressure drops", "leak", "oil", "clamp pressure", "hose"],
+      "question": "Is there hydraulic oil weeping around the clamp hose fitting or is the pressure holding steady?",
+      "p_yes_by_class": {"yes": 0.82, "related": 0.25}
+    },
+    "mold_clamp_alignment": {
+      "label": "Mold clamp misalignment",
+      "short": "Clamp alignment",
+      "keywords": ["mold change", "alignment", "clamp", "misalign", "clamping plate", "mold", "parting line"],
+      "question": "Did the misalignment start right after a mold change and can you see a step at the parting line?",
+      "p_yes_by_class": {"yes": 0.85, "related": 0.25}
+    },
+    "condenser_fouling": {
+      "label": "Condenser coil fouling",
+      "short": "Condenser fouling",
+      "keywords": ["overheat", "overheating", "shutdown", "hot", "summer", "ambient", "condenser", "coils", "high temperature", "trips"],
+      "question": "Is the condenser coil visibly dusty, and does the overheat happen only on hot afternoons or heavy load?",
+      "p_yes_by_class": {"yes": 0.86, "related": 0.2}
+    },
+    "belt_wear": {
+      "label": "Drive belt wear",
+      "short": "Belt wear",
+      "keywords": ["belt", "slipping", "squeal", "low pressure", "pressure low", "whine"],
+      "question": "Is the drive belt glazed or loose, and does the pressure sag when the compressor loads up?",
+      "p_yes_by_class": {"yes": 0.8, "related": 0.2}
+    },
+    "oil_leak": {
+      "label": "Oil leak / low oil",
+      "short": "Oil leak",
+      "keywords": ["oil", "oil leak", "drain valve", "oil level", "low oil", "sump"],
+      "question": "Is there an oil film near the drain valve or sump, and is the sight glass below the minimum line?",
+      "p_yes_by_class": {"yes": 0.83, "related": 0.2}
+    },
+    "electrical_fault": {
+      "label": "Electrical / starter fault",
+      "short": "Electrical fault",
+      "keywords": ["breaker", "trip", "starter", "contactor", "fuse", "relay", "electrical", "no power"],
+      "question": "Does the breaker or contactor trip again immediately when you reset it with the compressor isolated?",
+      "p_yes_by_class": {"yes": 0.78, "related": 0.25}
+    }
+  }
+}
