@@ -80,4 +80,4 @@ Voice capture for the shop floor, browsable Hindsight Pages per machine, a Whats
 
 We built this around one belief: when the 30-year technician retires, his memory should not walk out with him. With Hindsight, the next technician can inherit it — cited, calibrated, and still improving.
 
-*Try the stack: [Hindsight docs](https://hindsight.vectorize.io/) · [Hindsight on GitHub](https://github.com/vectorize-io/hindsight) · [What is agent memory?](https://vectorize.io/what-is-agent-memory)*
+*Live demo: [veteran-hindsight.vercel.app](https://veteran-hindsight.vercel.app) · [Hindsight docs](https://hindsight.vectorize.io/) · [Hindsight on GitHub](https://github.com/vectorize-io/hindsight) · [What is agent memory?](https://vectorize.io/what-is-agent-memory)*

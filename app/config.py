@@ -16,6 +16,23 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 DATA_DIR.mkdir(exist_ok=True)
 
+# Runtime state directory. On read-only/serverless filesystems (Vercel) fall back
+# to /tmp; seed data always stays in DATA_DIR.
+import tempfile as _tempfile
+
+_env_state = os.getenv("VETERAN_STATE_DIR", "").strip()
+if _env_state:
+    STATE_DIR = Path(_env_state)
+elif os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+    STATE_DIR = Path(_tempfile.gettempdir()) / "veteran-state"
+else:
+    STATE_DIR = DATA_DIR
+try:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+except Exception:
+    STATE_DIR = Path(_tempfile.gettempdir()) / "veteran-state"
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+
 
 @dataclass(frozen=True)
 class Settings:

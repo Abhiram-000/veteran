@@ -39,6 +39,7 @@ https://github.com/Abhiram-000/veteran
 <PASTE YOUTUBE URL AFTER RECORDING>
 
 **Live demo / how to run**
+Live: https://veteran-hindsight.vercel.app
 Local: `./scripts/run.sh` → http://127.0.0.1:8000 (`.env` with `HINDSIGHT_API_KEY`; Hindsight Cloud already seeded with 19/19 docs). Offline fallback: `MEMORY_BACKEND=local LLM_BACKEND=local ./scripts/run.sh`.
 
 **Team**

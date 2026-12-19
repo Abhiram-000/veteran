@@ -37,16 +37,18 @@ class CloudLLM:
             self.base_url = "https://api.groq.com/openai/v1"
             self.api_key = s.groq_api_key
             return
-        # 2) Arena (OAuth token file)
-        token_path = Path(os.getenv("ARENA_TOKEN_FILE", str(Path.home() / ".arena" / "token"))).expanduser()
-        if token_path.is_file():
-            token = token_path.read_text().strip()
-            if token:
-                self.provider = "arena"
-                self.model = os.getenv("ARENA_MODEL", "claude-sonnet-5-5").strip()
-                self.base_url = os.getenv("ARENA_BASE_URL", "https://api.arena.ai/v1").strip()
-                self.api_key = token
-                return
+        # 2) Arena (env token, or token file)
+        token = os.getenv("ARENA_TOKEN", "").strip()
+        if not token:
+            token_path = Path(os.getenv("ARENA_TOKEN_FILE", str(Path.home() / ".arena" / "token"))).expanduser()
+            if token_path.is_file():
+                token = token_path.read_text().strip()
+        if token:
+            self.provider = "arena"
+            self.model = os.getenv("ARENA_MODEL", "claude-sonnet-5-5").strip()
+            self.base_url = os.getenv("ARENA_BASE_URL", "https://api.arena.ai/v1").strip()
+            self.api_key = token
+            return
         # 3) Generic OpenAI-compatible endpoint
         base = os.getenv("LLM_BASE_URL", "").strip()
         key = os.getenv("LLM_API_KEY", "").strip()
@@ -123,6 +125,7 @@ def get_llm() -> CloudLLM:
     key = (
         os.getenv("LLM_BACKEND"),
         os.getenv("GROQ_API_KEY"),
+        os.getenv("ARENA_TOKEN"),
         os.getenv("ARENA_TOKEN_FILE"),
         os.getenv("ARENA_MODEL"),
         os.getenv("LLM_BASE_URL"),

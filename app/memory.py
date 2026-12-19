@@ -14,16 +14,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import DATA_DIR, get_settings
+from .config import DATA_DIR, STATE_DIR, get_settings
 from .schemas import Evidence
 
 TAX = json.loads((DATA_DIR / "taxonomy.json").read_text())
 ASSETS = {a["id"]: a for a in json.loads((DATA_DIR / "assets.json").read_text())}
 FAILURE_CLASSES = TAX["failure_classes"]
 
-LOCAL_PATH = DATA_DIR / "local_memories.json"
-LEDGER_PATH = DATA_DIR / "ledger.json"
-BAND_LOG = DATA_DIR / "band_log.jsonl"
+LOCAL_PATH = STATE_DIR / "local_memories.json"
+LEDGER_PATH = STATE_DIR / "ledger.json"
+BAND_LOG = STATE_DIR / "band_log.jsonl"
 
 
 def _now_iso() -> str:

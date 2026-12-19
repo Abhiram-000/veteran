@@ -5,11 +5,11 @@ import json
 import re
 from pathlib import Path
 
-from .config import DATA_DIR, ROOT
+from .config import DATA_DIR, ROOT, STATE_DIR
 from .memory import MemoryService, load_ledger
 from .reasoning import diagnose
 
-RESULTS_DIR = ROOT / "results"
+RESULTS_DIR = STATE_DIR / "results"
 
 
 def _norm(s: str) -> str:
@@ -77,6 +77,9 @@ def run_eval(memory: MemoryService | None = None, persist: bool = True) -> dict:
         "rows": rows,
     }
     if persist:
-        RESULTS_DIR.mkdir(exist_ok=True)
-        (RESULTS_DIR / "eval.json").write_text(json.dumps(summary, indent=2))
+        try:
+            RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+            (RESULTS_DIR / "eval.json").write_text(json.dumps(summary, indent=2))
+        except Exception:
+            pass  # read-only serverless filesystem
     return summary

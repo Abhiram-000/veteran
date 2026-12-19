@@ -16,3 +16,5 @@ frontend/dist/
 streamlit_app.log
 # keep eval output for the judge page
 !results/eval.json
+.vercel
+.env*

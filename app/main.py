@@ -200,11 +200,11 @@ def api_band_log():
 def api_eval(run: bool = False):
     if run:
         return eval_mod.run_eval(memory())
-    p = ROOT / "results" / "eval.json"
-    if p.exists():
-        import json
+    import json
 
-        return json.loads(p.read_text())
+    for p in (ROOT / "results" / "eval.json", ROOT / "data" / "eval_seed.json"):
+        if p.exists():
+            return json.loads(p.read_text())
     return eval_mod.run_eval(memory())
 
 

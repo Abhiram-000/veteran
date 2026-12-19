@@ -8,6 +8,7 @@ After: it answers with Suresh's own three confirmed fixes, dated citations, and 
 It then scores handover risk per machine and interviews the retiring expert about the gaps. The risk score drops 71% → 64% live when his answer is saved.
 
 Stack: Hindsight Cloud · cloud LLM · FastAPI · React · Band
+Live demo: https://veteran-hindsight.vercel.app
 Code: https://github.com/Abhiram-000/veteran
 
 #AIAgents #Hindsight #AgentMemory #AIMemory #LLM

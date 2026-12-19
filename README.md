@@ -2,6 +2,8 @@
 
 > A memory-first maintenance copilot built on **Hindsight**. It captures a retiring technician's 31 years of diagnostic know-how from ordinary conversation, answers new technicians with cited fixes, quantifies the risk of losing that knowledge, and **proactively interviews the expert to fill the gaps before they walk out the door**.
 
+**Live demo:** [https://veteran-hindsight.vercel.app](https://veteran-hindsight.vercel.app)  ·  **Repo:** [github.com/Abhiram-000/veteran](https://github.com/Abhiram-000/veteran)
+
 **Stack:** Hindsight Cloud (memory + extraction LLM) · Cloud LLM for answer phrasing (Arena `claude-sonnet-5-5`, Groq or any OpenAI-compatible provider) · FastAPI · React + Vite + TypeScript · Band AI · pytest.
 
 ---
