@@ -16,7 +16,8 @@ export type IconName =
   | "shield"
   | "alert"
   | "wrench"
-  | "grid";
+  | "grid"
+  | "home";
 
 const PATHS: Record<IconName, ReactNode> = {
   chat: <path d="M4 5h16v11H9l-5 4V5Z" />,
@@ -67,6 +68,7 @@ const PATHS: Record<IconName, ReactNode> = {
       <rect x="13" y="13" width="7" height="7" rx="1.5" />
     </>
   ),
+  home: <path d="M4 11l8-7 8 7M6 10v9h12v-9M10 19v-5h4v5" />,
 };
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {

@@ -38,9 +38,10 @@ import {
   type IconName,
 } from "./ui";
 
-type TabId = "ask" | "memory" | "risk" | "eval" | "packs";
+type TabId = "overview" | "ask" | "memory" | "risk" | "eval" | "packs";
 
 const TABS: { id: TabId; label: string; icon: IconName }[] = [
+  { id: "overview", label: "Overview", icon: "home" },
   { id: "ask", label: "Ask the Veteran", icon: "chat" },
   { id: "memory", label: "Machine Memory", icon: "memory" },
   { id: "risk", label: "Risk Radar", icon: "gauge" },
@@ -77,7 +78,7 @@ export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [assetId, setAssetId] = useState("fl-3");
-  const [tab, setTab] = useState<TabId>("ask");
+  const [tab, setTab] = useState<TabId>("overview");
   const [err, setErr] = useState("");
   const [offline, setOffline] = useState(false);
 
@@ -385,6 +386,165 @@ export default function App() {
             Reload
           </button>
         </div>
+      )}
+
+      {/* -------------------------------------------------------- OVERVIEW */}
+      {tab === "overview" && (
+        <main className="view overview" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <section className="cover">
+            <div className="cover-top">
+              <span className="cover-kicker">Service docket · Overview</span>
+              <div className="cover-stamps">
+                <Stamp tone={health?.status.hindsight === "LIVE" ? "good" : "warn"}>
+                  Hindsight {health?.status.hindsight === "LIVE" ? "live" : "mirror"}
+                </Stamp>
+                <Stamp tone={health?.status.llm !== "local rules" && health?.status.llm_label ? "good" : "muted"}>
+                  AI {health?.status.llm_label ?? "local rules"}
+                </Stamp>
+              </div>
+            </div>
+            <h1 className="cover-title">
+              When the 30-year technician retires,
+              <br />
+              his memory stays.
+            </h1>
+            <p className="cover-lede">
+              Veteran is a memory-first maintenance copilot built on Hindsight. The retiring expert just talks —
+              every repair becomes cited memory. New technicians ask in plain language and get the veteran's own
+              confirmed fix with technician and date. The agent abstains instead of guessing, scores the handover
+              risk of every machine, and interviews the expert about what it still doesn't know before they walk
+              out the door.
+            </p>
+            <div className="cover-cta">
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => setTab("ask")}>
+                <Icon name="chat" size={18} /> Ask the Veteran
+              </button>
+              <button type="button" className="btn btn-outline btn-lg" onClick={() => setTab("risk")}>
+                <Icon name="gauge" size={18} /> See the Risk Radar
+              </button>
+              <button type="button" className="btn btn-quiet btn-lg" onClick={() => setTab("packs")}>
+                For every sub-industry <Icon name="arrow" size={16} />
+              </button>
+            </div>
+            <dl className="cover-metrics">
+              <div>
+                <dt>Golden set</dt>
+                <dd>20 / 20</dd>
+                <span>cited answers + abstentions</span>
+              </div>
+              <div>
+                <dt>Hindsight memories</dt>
+                <dd>19 / 19</dd>
+                <span>retained in 3 isolated banks</span>
+              </div>
+              <div>
+                <dt>Handover risk</dt>
+                <dd>71% → 64%</dd>
+                <span>drops live after one expert answer</span>
+              </div>
+              <div>
+                <dt>Citations</dt>
+                <dd>100%</dd>
+                <span>technician + date on every claim</span>
+              </div>
+            </dl>
+          </section>
+
+          <section className="cover-section">
+            <div className="cover-section-head">
+              <span className="cover-kicker">The problem</span>
+              <h2>Small factories lose decades of know-how when one person retires.</h2>
+            </div>
+            <div className="stat-cards">
+              <article className="stat-card">
+                <span className="stat-big">92%</span>
+                <p>of organizations do not consistently capture knowledge from retiring staff.</p>
+                <small>APQC + eGain, The Great Retirement, Oct 2025 (n=1,000)</small>
+              </article>
+              <article className="stat-card">
+                <span className="stat-big">42%</span>
+                <p>of institutional knowledge is unique to the person who holds it.</p>
+                <small>Panopto / YouGov workplace knowledge survey</small>
+              </article>
+              <article className="stat-card">
+                <span className="stat-big">80%</span>
+                <p>of mean-time-to-repair is spent on diagnosis, not on the fix.</p>
+                <small>FieldLink 2026 · Aquant 2026 benchmark (161 orgs)</small>
+              </article>
+            </div>
+          </section>
+
+          <section className="cover-section">
+            <div className="cover-section-head">
+              <span className="cover-kicker">How it works</span>
+              <h2>One memory engine, four moves.</h2>
+            </div>
+            <div className="steps4">
+              <article className="step-card">
+                <span className="start-step">1</span>
+                <h3>The expert talks</h3>
+                <p>Conversations are retained into Hindsight as symptom, measurement, diagnosis, fix, safety rule and outcome — per machine, in isolated banks.</p>
+                <button type="button" className="text-link" onClick={() => setTab("memory")}>
+                  Open Machine Memory <Icon name="arrow" size={15} />
+                </button>
+              </article>
+              <article className="step-card">
+                <span className="start-step">2</span>
+                <h3>Anyone asks</h3>
+                <p>A new technician gets a grounded answer with citations, calibrated hypotheses, and one best follow-up question — phrased by a cloud model under a grounding check.</p>
+                <button type="button" className="text-link" onClick={() => setTab("ask")}>
+                  Ask the Veteran <Icon name="arrow" size={15} />
+                </button>
+              </article>
+              <article className="step-card">
+                <span className="start-step">3</span>
+                <h3>It admits what it doesn't know</h3>
+                <p>When memory has never seen a fault, it abstains and files an open question. The Risk Radar turns those gaps and single-person dependency into a handover score and ₹/hr exposure.</p>
+                <button type="button" className="text-link" onClick={() => setTab("risk")}>
+                  See the Risk Radar <Icon name="arrow" size={15} />
+                </button>
+              </article>
+              <article className="step-card">
+                <span className="start-step">4</span>
+                <h3>It interviews the expert</h3>
+                <p>The agent asks Suresh about missing knowledge in an Exit Interview. His answer is retained, becomes cited memory, and the risk score drops live.</p>
+                <button type="button" className="text-link" onClick={() => setTab("eval")}>
+                  See the evaluation <Icon name="arrow" size={15} />
+                </button>
+              </article>
+            </div>
+          </section>
+
+          <section className="cover-section">
+            <div className="cover-section-head">
+              <span className="cover-kicker">Why it works</span>
+              <h2>Hindsight memory, not a chat wrapper.</h2>
+            </div>
+            <div className="feature3">
+              <article className="feature">
+                <h3>Typed memory + graph</h3>
+                <p>Facts, experience and consolidated observations live in per-machine Hindsight banks. Four-way recall fuses semantic, keyword, graph and temporal search, so “what did Suresh do last summer?” works.</p>
+              </article>
+              <article className="feature">
+                <h3>It contradicts itself correctly</h3>
+                <p>Repeated fixes merge into one belief with a proof count. Old “reset the PLC” advice stays in history while the newer confirmed rule — never reset, it wipes the fault log — becomes the active answer.</p>
+              </article>
+              <article className="feature">
+                <h3>Reasoning under uncertainty</h3>
+                <p>Beta-calibrated priors, evidence grading, expected-information-gain questions, conservative abstention, and a grounding verifier that rejects any cloud answer inventing a measurement or dropping a safety rule.</p>
+              </article>
+            </div>
+            <div className="packs-note">
+              <span>
+                <Icon name="grid" size={17} /> Built for the whole plant floor — packaging, plastics, food, pharma,
+                automotive, textiles, printing and facilities.
+              </span>
+              <button type="button" className="btn btn-outline" onClick={() => setTab("packs")}>
+                Explore sub-industry packs <Icon name="arrow" size={16} />
+              </button>
+            </div>
+          </section>
+        </main>
       )}
 
       {/* ------------------------------------------------------------- ASK */}

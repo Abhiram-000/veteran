@@ -12,7 +12,7 @@
 ## Script (~2 min 50 s)
 
 ### 0:00–0:25 — Hook & problem
-*Screen: home — Ask the Veteran tab, Filling Machine selected.*
+*Screen: the new Overview landing (home). Click **Ask the Veteran** → Filling Machine selected.*
 > "This is a filling machine in a small factory. One technician, Suresh, has kept it running for 31 years. In 90 days he retires — and almost none of what he knows is written down. Every breakdown after that starts from zero. We built Veteran to make sure his memory doesn't leave with him — a memory-first maintenance copilot built on Hindsight."
 
 ### 0:25–1:00 — Ask the Veteran (memory + cloud AI at work)

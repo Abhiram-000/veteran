@@ -198,9 +198,11 @@ Gaps are the failure classes with zero confirmations (`missing`) or only one (`t
 
 ## Screenshots
 
-| Home — Ask the Veteran | Cited answer (service docket) |
+| Overview — cover page | Cited answer (service docket) |
 |---|---|
-| ![Home](docs/screenshots/01-home.png) | ![Ask the Veteran](docs/screenshots/02-answer.png) |
+| ![Overview](docs/screenshots/01-home.png) | ![Ask the Veteran](docs/screenshots/02-answer.png) |
+
+Full landing page: [docs/screenshots/08-overview.png](docs/screenshots/08-overview.png)
 
 | Knowledge Risk Radar + Exit Interview | Machine Memory |
 |---|---|
