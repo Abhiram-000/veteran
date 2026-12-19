@@ -14,11 +14,11 @@ Every claim carries an evidence card: technician, date, outcome type, and proof 
 
 ## Why Hindsight, and how we used it deeply
 
-We could have stored chat logs and done vector search. That fails on the questions that matter. *"What did Suresh do when Air Compressor overheated last summer?"* is a temporal question. *"Who fixed the Filling Machine startup jams and how many times?"* needs facts linked to a machine, a person, and dates. *"Can I reset the PLC?"* needs old advice to be superseded by newer confirmed advice without erasing the history.
+Chat logs plus vector search fail on the questions that matter. *"What did Suresh do when Air Compressor overheated last summer?"* is a temporal question. *"Who fixed the Filling Machine startup jams and how many times?"* needs facts linked to a machine, a person, and dates. *"Can I reset the PLC?"* needs old advice to be superseded by newer confirmed advice without erasing the history.
 
 Hindsight gives us that memory model out of the box at [github.com/vectorize-io/hindsight](https://github.com/vectorize-io/hindsight). We gave each machine its own isolated memory bank (`asset-fl-3`, `asset-im-4`, `asset-ac-2`) and configured each bank with a `retain_mission` (what to extract: measurements, diagnostic steps, fixes, safety rules), an `observations_mission` (merge repeated fixes into durable beliefs, keep the newest confirmed outcome current and preserve superseded advice), a `reflect_mission` (answer as that machine's 31-year master, cite the technician and date), and a skeptical/literal disposition. The seed corpus is 19 realistic sessions retained with deterministic document IDs, context labels, tags like `failure_class:sensor_drift` and `outcome:confirmed_fix`, and metadata, so seeding is idempotent.
 
-Live retrieval calls `recall()`, whose four parallel strategies (semantic, BM25 keyword, graph traversal, temporal) fuse and rerank into typed facts and observations. The difference is visible in the API response: it returns `observation` results with consolidated beliefs, not just raw chunks. When the expert answers an exit-interview question or a technician confirms a fix, we `retain()` that back into the cloud. On top of Hindsight we keep a rebuildable local read model for deterministic citations, risk analytics, an offline fallback, and the evaluation harness — Hindsight remains the source of truth.
+Live retrieval calls `recall()`, whose four parallel strategies (semantic, BM25 keyword, graph traversal, temporal) fuse and rerank into typed facts and observations. The API returns `observation` results with consolidated beliefs, not just raw chunks. When the expert answers an exit-interview question or a technician confirms a fix, we `retain()` that back into the cloud. On top of Hindsight we keep a rebuildable local read model for deterministic citations, risk analytics, an offline fallback, and the evaluation harness — Hindsight remains the source of truth.
 
 ## The part that is not just RAG
 
@@ -28,7 +28,7 @@ Memory is necessary but not sufficient. A senior technician does not answer ever
 2. **Calibrated differential hypotheses** — an 11-class failure taxonomy is scored from keyword hits, evidence hits, confirmed-memory counts, and a Beta–Binomial outcome ledger (`α = 1 + confirmed`, `β = 1 + failed`), then softmaxed into probabilities. The UI shows *Sensor drift 100%*, not a paragraph of hedging.
 3. **Conservative abstention** — if the leading failure class has zero confirmed memory on this machine, or an unknown class ties the strongest keyword match, the agent says *"I don't know — this isn't in Filling Machine's memory yet. I've logged it as an Open Question for Suresh."* It never invents a procedure. In our evaluation this happens for all four unseen-fault questions.
 4. **Information-gain follow-up** — when two hypotheses compete, it asks the single taxonomy question for the rival class to separate them.
-5. **Claim-level grounding** — the answer composer only emits confirmed memories plus mandatory safety and do-not rules found in the corpus; every display carries cards linking back to the recalled memories.
+5. **Claim-level grounding** — the grounded draft uses only confirmed memories and safety rules; a cloud LLM (Arena `claude-sonnet-5-5`) phrases it and a verifier rejects any invented measurement or missing safety rule, falling back to the draft. Every display cites the recalled memories.
 6. **Outcome learning** — *"That worked"* writes an experience fact, bumps the observation's proof count (3 → 4), updates the ledger, and recomputes risk. *"It failed"* is retained too.
 
 ```python
@@ -71,13 +71,13 @@ The harness is `pytest`-friendly (`tests/test_core.py`, 8 tests) and the same nu
 - **Memory without reasoning feels clever and fails on trust.** The abstention rule earned more confidence in demos than any confident answer.
 - **Contradictions are the test of a memory system.** Keeping the old "reset the PLC" note as superseded history — instead of deleting it or mixing it with the new rule — is where Hindsight's observation model paid off.
 - **Citations must be visible in the UI, not just returned by an API.** Technicians trust a fix when they can see *Suresh · 14 Nov 2026 · confirmed 3×* next to it.
-- **Make the demo survive the network.** Live Hindsight Cloud recall takes ~2 seconds; the local read model and an honest backend badge meant a flaky connection could never show a blank screen.
+- **Make the demo survive the network.** Live Hindsight recall takes ~2 seconds; a local read model and an honest backend badge meant a flaky connection never showed a blank screen.
 - **Design for the handover, not the chat.** The risk score and exit interview are what a plant manager would actually pay for.
 
 ## What is next
 
-Voice capture for the shop floor, browsable Hindsight Pages per machine as a living wiki, a WhatsApp/Telegram channel adapter, CMMS imports (MaintainX/Fiix CSV), and drift alerts when a once-confirmed fix stops working.
+Voice capture for the shop floor, browsable Hindsight Pages per machine, a WhatsApp/Telegram channel adapter, CMMS imports (MaintainX/Fiix CSV), and drift alerts when a once-confirmed fix stops working. The demo pack is packaging; the same engine covers plastics, food, pharma, automotive, textiles, printing and facilities by swapping a data pack.
 
-We are a small team that built this around a simple belief: when the 30-year technician retires, his memory should not walk out with him. With Hindsight, the next technician can inherit it — cited, calibrated, and still improving.
+We built this around one belief: when the 30-year technician retires, his memory should not walk out with him. With Hindsight, the next technician can inherit it — cited, calibrated, and still improving.
 
 *Try the stack: [Hindsight docs](https://hindsight.vectorize.io/) · [Hindsight on GitHub](https://github.com/vectorize-io/hindsight) · [What is agent memory?](https://vectorize.io/what-is-agent-memory)*
