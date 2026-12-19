@@ -47,20 +47,20 @@ const TABS: { id: TabId; label: string; icon: IconName }[] = [
 
 const SAMPLE_QUESTIONS: Record<string, string[]> = {
   "fl-3": [
-    "FL-3 filler keeps jamming at startup. What should I check first?",
-    "Can I reset the PLC when the FL-3 filler jams?",
-    "What safety steps before opening the FL-3 guard?",
-    "FL-3 fill volume is drifting down across the shift. What offset?",
+    "The filling machine keeps jamming at startup. What should I check first?",
+    "Can I reset the PLC when the filling machine jams?",
+    "What safety steps before opening the filling machine guard?",
+    "The filling machine fill volume is drifting down across the shift. What offset?",
   ],
   "im-4": [
-    "IM-4 zone 2 is not heating and the barrel stays cold.",
-    "IM-4 hydraulic pressure drops during clamp hold.",
-    "IM-4 mold is misaligned after a mold change, there is a step at the parting line.",
+    "The molding machine zone 2 is not heating and the barrel stays cold.",
+    "The molding machine hydraulic pressure drops during clamp hold.",
+    "The molding machine mold is misaligned after a mold change, there is a step at the parting line.",
   ],
   "ac-2": [
-    "What did Suresh do when AC-2 overheated last summer?",
-    "AC-2 pressure is low and the belt is squealing.",
-    "AC-2 breaker trips on start and the contactor chatters.",
+    "What did Suresh do when the air compressor overheated last summer?",
+    "The air compressor pressure is low and the belt is squealing.",
+    "The air compressor breaker trips on start and the contactor chatters.",
   ],
 };
 
@@ -435,11 +435,11 @@ export default function App() {
               <article className="start-card">
                 <span className="start-step">1</span>
                 <h2>Ask a real question</h2>
-                <p>Start with the FL-3 startup jam. The answer cites Suresh and the three times he confirmed the fix.</p>
+                <p>Start with a filling-machine startup jam. The answer cites Suresh and the three times he confirmed the fix.</p>
                 <button
                   type="button"
                   className="btn btn-outline"
-                  onClick={() => ask("FL-3 filler keeps jamming at startup. What should I check first?")}
+                  onClick={() => ask("The filling machine keeps jamming at startup. What should I check first?")}
                 >
                   Ask about the startup jam
                 </button>
@@ -451,7 +451,7 @@ export default function App() {
                 <button
                   type="button"
                   className="btn btn-outline"
-                  onClick={() => ask("FL-3 fill volume is drifting down across the shift. What offset?")}
+                  onClick={() => ask("The filling machine fill volume is drifting down across the shift. What offset?")}
                 >
                   Ask an unrecorded fault
                 </button>
@@ -486,7 +486,7 @@ export default function App() {
                   <div className="docket-meta">
                     <span className="docket-kicker">Service docket</span>
                     <span className="docket-ref">
-                      {assetId.toUpperCase()} / {diag.memory_backend === "hindsight" ? "live Hindsight" : "local mirror"}
+                      {asset?.short_name ?? assetId} / {diag.memory_backend === "hindsight" ? "live Hindsight" : "local mirror"}
                     </span>
                   </div>
                   <Stamp tone={diag.abstained ? "warn" : "good"}>{diag.abstained ? "Abstained" : "Grounded"}</Stamp>

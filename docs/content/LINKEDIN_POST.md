@@ -8,7 +8,7 @@ So we built Veteran — a memory-first maintenance copilot on Hindsight.
 
 How it works:
 1. The expert just talks. Every repair is retained as structured memory: symptom → measurement → diagnosis → fix → safety rule → date.
-2. A new technician asks "FL-3 jams at startup." The agent answers from memory with citations: "Suresh · 14 Nov 2026 · confirmed 3×. Check the star-wheel sensor gap."
+2. A new technician asks "Filling Machine jams at startup." The agent answers from memory with citations: "Suresh · 14 Nov 2026 · confirmed 3×. Check the star-wheel sensor gap."
 3. If the leading failure class has never been recorded on that machine, it abstains instead of guessing and files an Open Question for the expert.
 4. A Risk Radar scores every machine: 71% handover risk, 100% single-source knowledge, ₹31,950/hr downtime exposure.
 5. The agent proactively interviews Suresh about the gaps in a Band room. His answer is retained → risk drops 71% → 64% live.

@@ -33,9 +33,9 @@
 - Offline demo mode (`MEMORY_BACKEND=local`) so a network failure cannot kill the demo.
 
 ## Demo in 90 seconds
-1. **Ask** FL-3: *"FL-3 filler keeps jamming at startup. What should I check first?"* → *"Check the star-wheel sensor gap… do NOT reset the PLC — it wipes the fault log… lockout/tagout before opening the guard."* Evidence cards cite Suresh, Feb/Jun/Nov 2026; confidence 0.98; hypotheses 100% sensor drift.
-2. **Ask unknown**: *"FL-3 fill volume is drifting — what calibration offset?"* → **ABSTAINED** with Open Question logged (no hallucination).
-3. **Risk Radar**: FL-3 71% HIGH RISK · 100% held by Suresh · ₹31,950/hr exposure · missing calibration_drift + electrical_fault.
+1. **Ask** Filling Machine: *"filling machine keeps jamming at startup. What should I check first?"* → *"Check the star-wheel sensor gap… do NOT reset the PLC — it wipes the fault log… lockout/tagout before opening the guard."* Evidence cards cite Suresh, Feb/Jun/Nov 2026; confidence 0.98; hypotheses 100% sensor drift.
+2. **Ask unknown**: *"Filling Machine fill volume is drifting — what calibration offset?"* → **ABSTAINED** with Open Question logged (no hallucination).
+3. **Risk Radar**: Filling Machine 71% HIGH RISK · 100% held by Suresh · ₹31,950/hr exposure · missing calibration_drift + electrical_fault.
 4. **Exit Interview**: pick calibration_drift question, type Suresh's answer → **risk 71% → 64%** live; re-ask the same question → now answered from cited memory.
 5. **Outcome**: "That worked" → proof count 3 → 4, risk recalculated.
 6. **Band**: "Send question to Band room" mirrors the question (room id configurable in `.env`).

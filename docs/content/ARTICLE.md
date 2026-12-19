@@ -1,12 +1,12 @@
 # The 30-Year Technician Retired. We Taught an AI to Keep What He Knew.
 
-Suresh has kept Packaging Line Filler FL-3 running for 31 years. He knows that a startup jam is almost always the star-wheel sensor gap drifting to ~2.5 mm, that you check it with a feeler gauge before you touch anything else, and that resetting the PLC first is the worst thing you can do because it wipes the fault log. None of that is written down anywhere. In 90 days, he retires.
+Suresh has kept Bottle Filling Machine running for 31 years. He knows that a startup jam is almost always the star-wheel sensor gap drifting to ~2.5 mm, that you check it with a feeler gauge before you touch anything else, and that resetting the PLC first is the worst thing you can do because it wipes the fault log. None of that is written down anywhere. In 90 days, he retires.
 
 This is not a rare problem. A 2025 APQC/eGain survey of 1,000 professionals found that 92% of organizations do not consistently capture knowledge from retiring staff, while 58% of C-suite respondents said they were very worried about losing it. Panopto's workplace research found 42% of institutional knowledge is unique to the individual who holds it. In manufacturing, roughly a quarter of workers are 55 or older. And field service data from 161 organizations shows the median first-time fix rate sits at 77%, with failed first visits accounting for about 25% of service cost. The bottleneck is not the wrench — it is diagnosis, which takes about 80% of mean time to repair.
 
 Enterprise tools exist for this, but they assume video, AR, sensors, and a CMMS. A 15-person shop has none of those. It has a veteran, a newcomer, and a WhatsApp group.
 
-So we built **Veteran**: a memory-first maintenance copilot on top of [Hindsight](https://hindsight.vectorize.io/). The idea is simple. The retiring expert just talks. The agent asks questions like an apprentice — what did you check first, what did the gauge read, what did you hear — and retains the answer as structured memory: symptom, machine state, measurement, diagnostic steps, root cause, fix, safety rule, technician, date, outcome. When the new technician asks *"FL-3 keeps jamming at startup,"* the agent answers from the veteran's memory, with citations:
+So we built **Veteran**: a memory-first maintenance copilot on top of [Hindsight](https://hindsight.vectorize.io/). The idea is simple. The retiring expert just talks. The agent asks questions like an apprentice — what did you check first, what did the gauge read, what did you hear — and retains the answer as structured memory: symptom, machine state, measurement, diagnostic steps, root cause, fix, safety rule, technician, date, outcome. When the new technician asks *"Filling Machine keeps jamming at startup,"* the agent answers from the veteran's memory, with citations:
 
 > Check the star-wheel sensor gap first — Suresh fixed this three times (Feb, Jun, Nov 2026). Do NOT reset the PLC: it wipes the fault log. Lockout/tagout the filler and isolate the pneumatic line before opening the guard.
 
@@ -14,7 +14,7 @@ Every claim carries an evidence card: technician, date, outcome type, and proof 
 
 ## Why Hindsight, and how we used it deeply
 
-We could have stored chat logs and done vector search. That fails on the questions that matter. *"What did Suresh do when AC-2 overheated last summer?"* is a temporal question. *"Who fixed the FL-3 startup jams and how many times?"* needs facts linked to a machine, a person, and dates. *"Can I reset the PLC?"* needs old advice to be superseded by newer confirmed advice without erasing the history.
+We could have stored chat logs and done vector search. That fails on the questions that matter. *"What did Suresh do when Air Compressor overheated last summer?"* is a temporal question. *"Who fixed the Filling Machine startup jams and how many times?"* needs facts linked to a machine, a person, and dates. *"Can I reset the PLC?"* needs old advice to be superseded by newer confirmed advice without erasing the history.
 
 Hindsight gives us that memory model out of the box at [github.com/vectorize-io/hindsight](https://github.com/vectorize-io/hindsight). We gave each machine its own isolated memory bank (`asset-fl-3`, `asset-im-4`, `asset-ac-2`) and configured each bank with a `retain_mission` (what to extract: measurements, diagnostic steps, fixes, safety rules), an `observations_mission` (merge repeated fixes into durable beliefs, keep the newest confirmed outcome current and preserve superseded advice), a `reflect_mission` (answer as that machine's 31-year master, cite the technician and date), and a skeptical/literal disposition. The seed corpus is 19 realistic sessions retained with deterministic document IDs, context labels, tags like `failure_class:sensor_drift` and `outcome:confirmed_fix`, and metadata, so seeding is idempotent.
 
@@ -26,7 +26,7 @@ Memory is necessary but not sufficient. A senior technician does not answer ever
 
 1. **Evidence grading** — recalled memories are scored by outcome type, proof count, recency, keyword overlap, and agreement with the question.
 2. **Calibrated differential hypotheses** — an 11-class failure taxonomy is scored from keyword hits, evidence hits, confirmed-memory counts, and a Beta–Binomial outcome ledger (`α = 1 + confirmed`, `β = 1 + failed`), then softmaxed into probabilities. The UI shows *Sensor drift 100%*, not a paragraph of hedging.
-3. **Conservative abstention** — if the leading failure class has zero confirmed memory on this machine, or an unknown class ties the strongest keyword match, the agent says *"I don't know — this isn't in FL-3's memory yet. I've logged it as an Open Question for Suresh."* It never invents a procedure. In our evaluation this happens for all four unseen-fault questions.
+3. **Conservative abstention** — if the leading failure class has zero confirmed memory on this machine, or an unknown class ties the strongest keyword match, the agent says *"I don't know — this isn't in Filling Machine's memory yet. I've logged it as an Open Question for Suresh."* It never invents a procedure. In our evaluation this happens for all four unseen-fault questions.
 4. **Information-gain follow-up** — when two hypotheses compete, it asks the single taxonomy question for the rival class to separate them.
 5. **Claim-level grounding** — the answer composer only emits confirmed memories plus mandatory safety and do-not rules found in the corpus; every display carries cards linking back to the recalled memories.
 6. **Outcome learning** — *"That worked"* writes an experience fact, bumps the observation's proof count (3 → 4), updates the ledger, and recomputes risk. *"It failed"* is retained too.
@@ -50,7 +50,7 @@ The feature we are proudest of turns memory into a management number. For every 
 risk = 100 × (0.55·single_tech_share + 0.25·(1−coverage) + 0.10·staleness + 0.10·missing_share)
 ```
 
-FL-3 starts at 71% risk with 100% of confirmed knowledge held by Suresh and ₹31,950/hour of downtime exposure. The radar lists the two failure modes nobody has ever recorded (`calibration_drift`, `electrical_fault`) and the two with only one confirmation. Each gap becomes a targeted question for the retiring expert. We mirror the question and the handover brief into a Band AI room. When Suresh answers a gap question in the app, the answer is retained as a verified memory, a new observation appears, and the risk score drops **71% → 64% live**. The same question that was previously abstained now gets a cited answer.
+Filling Machine starts at 71% risk with 100% of confirmed knowledge held by Suresh and ₹31,950/hour of downtime exposure. The radar lists the two failure modes nobody has ever recorded (`calibration_drift`, `electrical_fault`) and the two with only one confirmation. Each gap becomes a targeted question for the retiring expert. We mirror the question and the handover brief into a Band AI room. When Suresh answers a gap question in the app, the answer is retained as a verified memory, a new observation appears, and the risk score drops **71% → 64% live**. The same question that was previously abstained now gets a cited answer.
 
 ## Evaluation
 

@@ -256,7 +256,7 @@ class HindsightMemory:
                 timestamp=doc.get("date"),
                 tags=doc.get("tags", []),
                 metadata={
-                    "asset": asset_id,
+                    "asset": ASSETS.get(asset_id, {}).get("short_name", asset_id),
                     "technician": doc.get("technician", ""),
                     "failure_class": doc.get("failure_class", ""),
                     "outcome": doc.get("outcome", ""),

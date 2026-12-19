@@ -23,9 +23,9 @@ def resolve_asset(query: str, asset_id: Optional[str] = None) -> str:
         return asset_id
     q = (query or "").lower()
     aliases = {
-        "fl-3": ["fl-3", "fl3", "fl 3", "filler"],
-        "im-4": ["im-4", "im4", "im 4", "molder", "injection"],
-        "ac-2": ["ac-2", "ac2", "ac 2", "compressor"],
+        "fl-3": ["fl-3", "fl3", "fl 3", "filling machine", "filler", "bottling"],
+        "im-4": ["im-4", "im4", "im 4", "molding machine", "moulding machine", "molder", "moulder", "injection"],
+        "ac-2": ["ac-2", "ac2", "ac 2", "air compressor", "compressor"],
     }
     for aid, keys in aliases.items():
         if any(k in q for k in keys):
@@ -282,12 +282,13 @@ def record_outcome(
     """Store feedback as an experience fact; update observation proof + ledger."""
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     outcome = "confirmed_fix" if confirmed else "failed_fix"
+    machine = ASSETS.get(asset_id, {}).get("short_name", asset_id)
     summary = (
         f"{technician} confirmed the fix worked for {FAILURE_CLASSES.get(failure_class, {}).get('short', failure_class)} "
-        f"on {asset_id.upper()}. Problem: {query[:140]}"
+        f"on {machine}. Problem: {query[:140]}"
         if confirmed
         else f"{technician} tried the suggestion for {FAILURE_CLASSES.get(failure_class, {}).get('short', failure_class)} "
-        f"on {asset_id.upper()} and it FAILED — do not repeat. Problem: {query[:140]}"
+        f"on {machine} and it FAILED — do not repeat. Problem: {query[:140]}"
     )
     doc = {
         "doc_id": f"asset:{asset_id}:feedback:{now[:10]}:{abs(hash(query + now)) % 100000}",

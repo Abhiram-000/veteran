@@ -85,7 +85,7 @@
       "top_hypothesis": "calibration_drift",
       "must_include_ok": true,
       "citations": 6,
-      "answer": "I don't know \u2014 this isn't in FL-3 Filler's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
+      "answer": "I don't know \u2014 this isn't in Filling Machine's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
     },
     {
       "id": "fl3-06",
@@ -130,7 +130,7 @@
       "top_hypothesis": "electrical_fault",
       "must_include_ok": true,
       "citations": 6,
-      "answer": "I don't know \u2014 this isn't in FL-3 Filler's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
+      "answer": "I don't know \u2014 this isn't in Filling Machine's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
     },
     {
       "id": "im4-01",
@@ -160,7 +160,7 @@
       "top_hypothesis": "hydraulic_leak",
       "must_include_ok": true,
       "citations": 6,
-      "answer": "Hydraulic pressure dropped during clamp hold: leaking hose fitting at the clamp cylinder. Replaced the O-ring seal and tightened the fitting. Pressure drop on IM-4 clamp: return line fitting was loose. Tightened the fitt"
+      "answer": "Hydraulic pressure dropped during clamp hold: leaking hose fitting at the clamp cylinder. Replaced the O-ring seal and tightened the fitting. Pressure drop on Molding Machine clamp: return line fitting was loose. Tighten"
     },
     {
       "id": "im4-03",
@@ -175,7 +175,7 @@
       "top_hypothesis": "mold_clamp_alignment",
       "must_include_ok": true,
       "citations": 6,
-      "answer": "After the mold change IM-4 had a step at the parting line: reset the clamping plate sequence using the alignment pin before tightening the bolts."
+      "answer": "After the mold change Molding Machine had a step at the parting line: reset the clamping plate sequence using the alignment pin before tightening the bolts."
     },
     {
       "id": "im4-04",
@@ -190,7 +190,7 @@
       "top_hypothesis": "hydraulic_leak",
       "must_include_ok": true,
       "citations": 6,
-      "answer": "Hydraulic pressure dropped during clamp hold: leaking hose fitting at the clamp cylinder. Replaced the O-ring seal and tightened the fitting. Pressure drop on IM-4 clamp: return line fitting was loose. Tightened the fitt"
+      "answer": "Hydraulic pressure dropped during clamp hold: leaking hose fitting at the clamp cylinder. Replaced the O-ring seal and tightened the fitting. Pressure drop on Molding Machine clamp: return line fitting was loose. Tighten"
     },
     {
       "id": "im4-05",
@@ -198,14 +198,14 @@
       "answerable": false,
       "passed": true,
       "abstained": true,
-      "confidence": 0.029,
+      "confidence": 0.026,
       "expected_classes": [
         "sensor_drift"
       ],
       "top_hypothesis": "sensor_drift",
       "must_include_ok": true,
       "citations": 6,
-      "answer": "I don't know \u2014 this isn't in IM-4 Molder's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
+      "answer": "I don't know \u2014 this isn't in Molding Machine's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
     },
     {
       "id": "im4-06",
@@ -235,7 +235,7 @@
       "top_hypothesis": "condenser_fouling",
       "must_include_ok": true,
       "citations": 5,
-      "answer": "Last summer AC-2 overheated again on a hot afternoon: condenser fouling. Cleaning the condenser coils fixed it. AC-2 overheated in summer: condenser coils were choked with dust. Cleaned the condenser coils; temperature b"
+      "answer": "Last summer Air Compressor overheated again on a hot afternoon: condenser fouling. Cleaning the condenser coils fixed it. Air Compressor overheated in summer: condenser coils were choked with dust. Cleaned the condenser "
     },
     {
       "id": "ac2-02",
@@ -250,7 +250,7 @@
       "top_hypothesis": "belt_wear",
       "must_include_ok": true,
       "citations": 5,
-      "answer": "AC-2 pressure low and belt squealing: drive belt glazed and slipping. Replaced the belt and tensioned it."
+      "answer": "Air Compressor pressure low and belt squealing: drive belt glazed and slipping. Replaced the belt and tensioned it."
     },
     {
       "id": "ac2-03",
@@ -265,7 +265,7 @@
       "top_hypothesis": "oil_leak",
       "must_include_ok": true,
       "citations": 5,
-      "answer": "Small oil leak near the drain valve on AC-2: tightened the drain fitting. Checked the oil level after. AC-2 shut down hot after a long run because the oil level was low (slow leak at the drain valve). Topped up oil and t"
+      "answer": "Small oil leak near the drain valve on Air Compressor: tightened the drain fitting. Checked the oil level after. Air Compressor shut down hot after a long run because the oil level was low (slow leak at the drain valve)."
     },
     {
       "id": "ac2-04",
@@ -280,7 +280,7 @@
       "top_hypothesis": "oil_leak",
       "must_include_ok": true,
       "citations": 5,
-      "answer": "Small oil leak near the drain valve on AC-2: tightened the drain fitting. Checked the oil level after. AC-2 shut down hot after a long run because the oil level was low (slow leak at the drain valve). Topped up oil and t"
+      "answer": "Small oil leak near the drain valve on Air Compressor: tightened the drain fitting. Checked the oil level after. Air Compressor shut down hot after a long run because the oil level was low (slow leak at the drain valve)."
     },
     {
       "id": "ac2-05",
@@ -295,7 +295,7 @@
       "top_hypothesis": "electrical_fault",
       "must_include_ok": true,
       "citations": 5,
-      "answer": "I don't know \u2014 this isn't in AC-2 Compressor's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
+      "answer": "I don't know \u2014 this isn't in Air Compressor's memory yet, and I won't guess. I've logged it as an Open Question for Suresh."
     },
     {
       "id": "ac2-06",
@@ -310,7 +310,7 @@
       "top_hypothesis": "condenser_fouling",
       "must_include_ok": true,
       "citations": 5,
-      "answer": "Last summer AC-2 overheated again on a hot afternoon: condenser fouling. Cleaning the condenser coils fixed it. AC-2 overheated in summer: condenser coils were choked with dust. Cleaned the condenser coils; temperature b"
+      "answer": "Last summer Air Compressor overheated again on a hot afternoon: condenser fouling. Cleaning the condenser coils fixed it. Air Compressor overheated in summer: condenser coils were choked with dust. Cleaned the condenser "
     }
   ]
 }

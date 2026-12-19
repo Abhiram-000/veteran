@@ -31,7 +31,7 @@ Small and mid-size factories depend on one or two veteran technicians. When they
 
 > Without memory: *"Filler jams at startup"* → a generic checklist.
 > With Veteran: *"This is the star-wheel sensor gap — Suresh fixed it 3 times (Feb, Jun, Nov 2026). Check the gap first; do NOT reset the PLC, it wipes the fault log. ⚠ Lockout/tagout before opening the guard."*
-> Risk Radar: *FL-3 71% single-source dependency, ₹31,950/hr exposure.*
+> Risk Radar: *Filling Machine 71% single-source dependency, ₹31,950/hr exposure.*
 > Exit Interview asks Suresh about an unrecorded failure mode → his answer is retained → risk drops **71% → 64%** live.
 > *"That worked"* → proof count 3 → 4.
 

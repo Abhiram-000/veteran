@@ -15,18 +15,18 @@
 > "This is Suresh. He's kept this factory's machines running for 31 years — the filler, the injection molder, the compressor. In 90 days he retires, and almost nothing he knows is written down. We built Veteran to make sure his memory does not leave with him. It's a memory-first maintenance copilot built on Hindsight."
 
 ### 0:30–1:05 — The answer (memory at work)
-*Action: click the sample chip "FL-3 filler keeps jamming at startup. What should I check first?" Wait ~2 s for the answer.*
+*Action: click the sample chip "filling machine keeps jamming at startup. What should I check first?" Wait ~2 s for the answer.*
 > "A new technician asks what any new technician would ask. Without memory, an LLM gives a generic checklist. Veteran recalls this machine's own history from Hindsight Cloud: the star-wheel sensor gap — Suresh fixed it three times, in February, June and November 2026. It adds the hard rule: do not reset the PLC, it wipes the fault log. And safety first: lockout/tagout before opening the guard."
 *Point at the evidence cards and the confidence bar.*
 > "Every claim has an evidence card: technician, date, confirmed outcome. Confidence is 98%, and the differential panel shows sensor drift at 100% against mechanical wear and clogging — those probabilities are calibrated from a Beta outcome ledger, not invented by the prompt. The reasoning trace shows exactly how it got there."
 
 ### 1:05–1:25 — Honest abstention
-*Action: click the chip "FL-3 fill volume is drifting down across the shift. What offset?"*
+*Action: click the chip "Filling Machine fill volume is drifting down across the shift. What offset?"*
 > "Here's what matters more: when the memory has never seen this failure mode, it does not guess. It abstains — 'I don't know, I've logged it as an Open Question for Suresh' — and treats that as a knowledge gap."
 
 ### 1:25–1:55 — Risk Radar
 *Action: click "Risk Radar & Exit Interview" tab.*
-> "That gap becomes a management number. The Knowledge Risk Radar scores every machine on single-technician dependency, coverage, staleness and missing failure modes. FL-3 is at 71% handover risk — 100% of its confirmed knowledge is held by Suresh, two failure modes have never been recorded, and the downtime exposure is ₹31,950 per hour. IM-4 and AC-2 are better, but AC-2 still has an electrical gap."
+> "That gap becomes a management number. The Knowledge Risk Radar scores every machine on single-technician dependency, coverage, staleness and missing failure modes. Filling Machine is at 71% handover risk — 100% of its confirmed knowledge is held by Suresh, two failure modes have never been recorded, and the downtime exposure is ₹31,950 per hour. Molding Machine and Air Compressor are better, but Air Compressor still has an electrical gap."
 
 ### 1:55–2:25 — Exit Interview live
 *Action: select the calibration-drift gap question, type an answer in the textarea, e.g. "Zero the load cell with an empty bottle, then set the offset to +2.4 g. Do not touch the pump stroke unless the offset is off by more than 1 g." Click "Save answer to memory".*

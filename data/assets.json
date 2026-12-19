@@ -1,31 +1,47 @@
 [
   {
     "id": "fl-3",
-    "name": "Packaging Line Filler FL-3",
-    "short_name": "FL-3 Filler",
+    "name": "Bottle Filling Machine",
+    "short_name": "Filling Machine",
     "site": "Unit 2",
     "downtime_cost_per_hour": 45000,
-    "critical_classes": ["sensor_drift", "mechanical_wear", "clogging", "calibration_drift", "electrical_fault"],
+    "critical_classes": [
+      "sensor_drift",
+      "mechanical_wear",
+      "clogging",
+      "calibration_drift",
+      "electrical_fault"
+    ],
     "retiring_expert": "Suresh",
     "retiring_in_days": 90
   },
   {
     "id": "im-4",
-    "name": "Injection Molder IM-4",
-    "short_name": "IM-4 Molder",
+    "name": "Injection Molding Machine",
+    "short_name": "Molding Machine",
     "site": "Unit 2",
     "downtime_cost_per_hour": 60000,
-    "critical_classes": ["heater_band_failure", "hydraulic_leak", "mold_clamp_alignment", "sensor_drift"],
+    "critical_classes": [
+      "heater_band_failure",
+      "hydraulic_leak",
+      "mold_clamp_alignment",
+      "sensor_drift"
+    ],
     "retiring_expert": "Suresh",
     "retiring_in_days": 90
   },
   {
     "id": "ac-2",
-    "name": "Air Compressor AC-2",
-    "short_name": "AC-2 Compressor",
+    "name": "Air Compressor Air Compressor",
+    "short_name": "Air Compressor",
     "site": "Unit 2",
     "downtime_cost_per_hour": 25000,
-    "critical_classes": ["condenser_fouling", "belt_wear", "oil_leak", "electrical_fault"],
+    "critical_classes": [
+      "condenser_fouling",
+      "belt_wear",
+      "oil_leak",
+      "electrical_fault"
+    ],
     "retiring_expert": "Suresh",
     "retiring_in_days": 90
   }
