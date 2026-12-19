@@ -33,7 +33,7 @@ Small factories depend on one veteran technician. When he retires, decades of di
 FastAPI service (OpenAPI at /api/docs), React + Vite + TypeScript SPA, Pydantic v2 types, Beta-Binomial outcome ledger, expected-information-gain follow-up question, conservative abstention, claim-level grounding, request-id/timing middleware, 8 pytest tests, Dockerfile. Evaluation: 20-question golden set (direct, multi-hop, temporal, abstain) → 20/20 passed, 16/16 answerable, 4/4 correct abstentions, 100% citation coverage. Band AI 0.6.3 desktop installed and signed in; agent `abhiram258456/veteran` + handover room configured; "Send question to Band room" posts live messages.
 
 **GitHub repository**
-<PASTE GITHUB URL AFTER PUSH>
+https://github.com/Abhiram-000/veteran
 
 **Demo video (YouTube)**
 <PASTE YOUTUBE URL AFTER RECORDING>
