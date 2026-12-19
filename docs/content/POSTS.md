@@ -3,7 +3,7 @@
 **Live demo:** https://veteran-hindsight.vercel.app
 **Repo:** https://github.com/Abhiram-000/veteran
 
-Rules for every platform: **no event name / "hackathon" anywhere** · English · public · your own account per member.
+Rules for every platform: **never mention the event name anywhere** · English · public · your own account per member.
 
 ---
 
