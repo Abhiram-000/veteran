@@ -13,7 +13,7 @@ This is not a rare problem. A 2025 APQC/eGain survey of 1,000 professionals foun
 
 Enterprise tools need video, AR, sensors and a CMMS. A 15-person shop has none of those — it has a veteran, a newcomer and a WhatsApp group.
 
-So we built **Veteran**: a memory-first maintenance copilot on top of [Hindsight](https://hindsight.vectorize.io/). The idea is simple. The retiring expert just talks. The agent asks questions like an apprentice — what did you check first, what did the gauge read, what did you hear — and retains the answer as structured memory: symptom, machine state, measurement, diagnostic steps, root cause, fix, safety rule, technician, date, outcome. When the new technician asks *"Filling Machine keeps jamming at startup,"* the agent answers from the veteran's memory, with citations:
+So we built **Veteran**: a memory-first maintenance copilot on top of [Hindsight](https://hindsight.vectorize.io/). The retiring expert just talks. The agent asks questions like an apprentice — what did you check first, what did the gauge read, what did you hear — and retains the answer as structured memory: symptom, machine state, measurement, diagnostic steps, root cause, fix, safety rule, technician, date, outcome. When the new technician asks *"Filling Machine keeps jamming at startup,"* the agent answers from the veteran's memory, with citations:
 
 > Check the star-wheel sensor gap first — Suresh fixed this three times (Feb, Jun, Nov 2026). Do NOT reset the PLC: it wipes the fault log. Lockout/tagout the filler and isolate the pneumatic line before opening the guard.
 
@@ -38,7 +38,7 @@ Memory is necessary but not sufficient. A senior technician does not answer ever
 2. **Calibrated differential hypotheses** — an 11-class failure taxonomy is scored from keyword hits, evidence hits, confirmed-memory counts, and a Beta–Binomial outcome ledger (`α = 1 + confirmed`, `β = 1 + failed`), then softmaxed into probabilities. The UI shows *Sensor drift 100%*, not a paragraph of hedging.
 3. **Conservative abstention** — if the leading failure class has zero confirmed memory on this machine, or an unknown class ties the strongest keyword match, the agent says *"I don't know — this isn't in Filling Machine's memory yet. I've logged it as an Open Question for Suresh."* It never invents a procedure. In our evaluation this happens for all four unseen-fault questions.
 4. **Information-gain follow-up** — when two hypotheses compete, it asks the single taxonomy question for the rival class to separate them.
-5. **Claim-level grounding** — the grounded draft uses only confirmed memories and safety rules; a cloud LLM (Arena `claude-sonnet-5-5`) phrases it and a verifier rejects any invented measurement or missing safety rule, falling back to the draft. Every display cites the recalled memories.
+5. **Claim-level grounding** — the grounded draft uses only confirmed memories and safety rules; a cloud LLM (Arena `claude-sonnet-5-5`) phrases it and a verifier rejects any invented measurement or missing safety rule, falling back to the draft. Every display cites recalled memories.
 6. **Outcome learning** — *"That worked"* writes an experience fact, bumps the observation's proof count (3 → 4), updates the ledger, and recomputes risk. *"It failed"* is retained too.
 
 ```python
