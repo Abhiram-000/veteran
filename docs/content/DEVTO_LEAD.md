@@ -11,7 +11,7 @@ Suresh has kept Bottle Filling Machine running for 31 years. He knows that a sta
 
 This is not a rare problem. A 2025 APQC/eGain survey of 1,000 professionals found that 92% of organizations do not consistently capture knowledge from retiring staff, while 58% of C-suite respondents said they were very worried about losing it. Panopto's workplace research found 42% of institutional knowledge is unique to the individual who holds it. In manufacturing, roughly a quarter of workers are 55 or older. And field service data from 161 organizations shows the median first-time fix rate sits at 77%, with failed first visits accounting for about 25% of service cost. The bottleneck is not the wrench — it is diagnosis, which takes about 80% of mean time to repair.
 
-Enterprise tools exist for this, but they assume video, AR, sensors, and a CMMS. A 15-person shop has none of those. It has a veteran, a newcomer, and a WhatsApp group.
+Enterprise tools need video, AR, sensors and a CMMS. A 15-person shop has none of those — it has a veteran, a newcomer and a WhatsApp group.
 
 So we built **Veteran**: a memory-first maintenance copilot on top of [Hindsight](https://hindsight.vectorize.io/). The idea is simple. The retiring expert just talks. The agent asks questions like an apprentice — what did you check first, what did the gauge read, what did you hear — and retains the answer as structured memory: symptom, machine state, measurement, diagnostic steps, root cause, fix, safety rule, technician, date, outcome. When the new technician asks *"Filling Machine keeps jamming at startup,"* the agent answers from the veteran's memory, with citations:
 
@@ -20,7 +20,7 @@ So we built **Veteran**: a memory-first maintenance copilot on top of [Hindsight
 Every claim carries an evidence card: technician, date, outcome type, and proof count. The answer is not a generic checklist; it is the plant's own history.
 
 ![Veteran answers with cited memory from Hindsight](REPLACE_WITH_02-answer.png)
-*Veteran answers a startup jam with Suresh's own confirmed fixes — evidence cards come live from Hindsight Cloud.*
+*Cited answer with evidence cards from Hindsight Cloud.*
 
 ## Why Hindsight, and how we used it deeply
 
@@ -63,7 +63,7 @@ risk = 100 × (0.55·single_tech_share + 0.25·(1−coverage) + 0.10·staleness 
 Filling Machine starts at 71% risk with 100% of confirmed knowledge held by Suresh and ₹31,950/hour of downtime exposure. The radar lists the two failure modes nobody has ever recorded (`calibration_drift`, `electrical_fault`) and the two with only one confirmation. Each gap becomes a targeted question for the retiring expert. We mirror the question and the handover brief into a Band AI room. When Suresh answers a gap question in the app, the answer is retained as a verified memory, a new observation appears, and the risk score drops **71% → 64% live**. The same question that was previously abstained now gets a cited answer.
 
 ![Knowledge Risk Radar and Exit Interview](REPLACE_WITH_03-risk.png)
-*The Risk Radar scores every machine; answering one gap drops handover risk from 71% to 64% live.*
+*Risk Radar: answering one gap drops risk 71% → 64% live.*
 
 ## Evaluation
 
@@ -77,7 +77,7 @@ We built a 20-question golden set across three machines: direct recall, multi-ho
 | Citation coverage | 100% |
 | Mean confidence | 0.80 |
 
-The harness is `pytest`-friendly (`tests/test_core.py`, 8 tests) and the same numbers are rendered in the app's Evaluation tab. This is a curated corpus for a demo, not a public benchmark, and we say so in the README.
+The harness is pytest-friendly (8 tests), and the same numbers render in the Evaluation tab. This is a curated demo corpus, not a public benchmark.
 
 ## Lessons learned
 
@@ -89,7 +89,7 @@ The harness is `pytest`-friendly (`tests/test_core.py`, 8 tests) and the same nu
 
 ## What is next
 
-Voice capture for the shop floor, browsable Hindsight Pages per machine, a WhatsApp/Telegram channel adapter, CMMS imports (MaintainX/Fiix CSV), and drift alerts when a once-confirmed fix stops working. The demo pack is packaging; the same engine covers plastics, food, pharma, automotive, textiles, printing and facilities by swapping a data pack.
+Voice capture for the shop floor, browsable Hindsight Pages per machine, a WhatsApp/Telegram channel adapter, CMMS imports (MaintainX/Fiix CSV), and drift alerts when a once-confirmed fix stops working. Same engine for plastics, food, pharma, automotive, textiles, printing and facilities via a data pack.
 
 We built this around one belief: when the 30-year technician retires, his memory should not walk out with him. With Hindsight, the next technician can inherit it — cited, calibrated, and still improving.
 
